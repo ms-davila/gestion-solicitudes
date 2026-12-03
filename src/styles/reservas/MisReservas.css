@@ -309,3 +309,8 @@
     flex-wrap: wrap;
   }
 }
+
+
+/* AJUSTE LAYOUT UNIFICADO */
+.layout-main .mis-page { min-height: auto; background: transparent; }
+.layout-main .mis-main { padding: 0; }

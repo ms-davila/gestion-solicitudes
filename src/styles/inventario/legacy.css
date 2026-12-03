@@ -1010,3 +1010,8 @@
   z-index: 3;
   background: var(--surface);
 }
+
+/* AJUSTE LAYOUT UNIFICADO */
+.layout-main .pagina-inventario { min-height: auto; padding-bottom: 0; background: transparent; }
+.layout-main .pagina-inventario main,
+.layout-main .pagina-inventario #vista { margin-left: 0; padding: 0; }

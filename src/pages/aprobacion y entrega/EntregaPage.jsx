@@ -1,99 +1,99 @@
-import { useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams, Navigate } from 'react-router-dom';
+import { useAlmacen } from '../../context/AlmacenContext';
 import "../../styles/aprobacion y entrega/base.css";
 import "../../styles/aprobacion y entrega/layout.css";
 import "../../styles/aprobacion y entrega/componentes.css";
 import "../../styles/aprobacion y entrega/historia4.css";
 
-const ACCESORIOS = [
-    { id: 1, texto: '2 sondas de medición completas', entregado: true },
-    { id: 2, texto: 'Cable USB', entregado: true },
-    { id: 3, texto: 'Estuche rígido', entregado: false, nota: 'No se entrega' },
-];
-
 export default function EntregaPage() {
-    const navigate = useNavigate();
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { solicitudes, equipos, usuarios, acciones } = useAlmacen();
 
-    useEffect(() => {
-        document.title = 'Registrar entrega · Almacén de Equipos';
-    }, []);
+  const solicitud = solicitudes.find((s) => s.id === id);
+  const equipo = equipos.find((e) => e.id === solicitud?.equipoId);
+  const estudiante = usuarios.find((u) => u.id === solicitud?.estudianteId);
 
-    const registrar = (e) => {
-        e.preventDefault();
-        // TODO: guardar la entrega antes de ir a la constancia
-        navigate('/constancia');
-    };
+  const [accesoriosMarcados, setAccesoriosMarcados] = useState(() => equipo?.accesorios || []);
+  const [fechaEntrega, setFechaEntrega] = useState(new Date().toISOString().split('T')[0]);
+  const [observaciones, setObservaciones] = useState('Equipo operativo, sin novedades físicas.');
 
-    return (
-        <>
-            <nav className="migas" aria-label="Ruta de navegación">
-                <Link to="/bandeja">Solicitudes</Link> /{' '}
-                <a href="#" className="codigo">PRE-2026-0318</a> /{' '}
-                <span>Registrar entrega</span>
-            </nav>
+  useEffect(() => {
+    document.title = 'Registrar entrega · Almacén de Equipos';
+    if (equipo?.accesorios) setAccesoriosMarcados(equipo.accesorios);
+  }, [equipo]);
 
-            <h1 className="titulo-pantalla">Registrar entrega</h1>
+  if (!solicitud) return <Navigate to="/404" replace />;
 
-            <form className="formulario" onSubmit={registrar}>
-                <section className="resumen" aria-label="Datos del préstamo">
-                    <dl className="resumen__lista">
-                        <div className="resumen__item">
-                            <dt className="campo__etiqueta">Estudiante</dt>
-                            <dd>Renzo Mendoza Cárdenas</dd>
-                        </div>
-                        <div className="resumen__item">
-                            <dt className="campo__etiqueta">Código de préstamo</dt>
-                            <dd className="codigo">PRE-2026-0318</dd>
-                        </div>
-                        <div className="resumen__item">
-                            <dt className="campo__etiqueta">Equipo y unidad</dt>
-                            <dd>Osciloscopio TBS1052B · <span className="codigo">INV-OSC-0042</span></dd>
-                        </div>
-                        <div className="resumen__item">
-                            <dt className="campo__etiqueta">Devolución pactada</dt>
-                            <dd className="codigo">21/09/2026 · 19:00</dd>
-                        </div>
-                    </dl>
-                </section>
+  const toggleAccesorio = (acc) => {
+    setAccesoriosMarcados((prev) => prev.includes(acc) ? prev.filter((a) => a !== acc) : [...prev, acc]);
+  };
 
-                <fieldset className="campo-grupo">
-                    <legend className="subtitulo">Accesorios entregados</legend>
-                    {ACCESORIOS.map((a) => (
-                        <label className="checklist__item" key={a.id}>
-                            <input type="checkbox" name="accesorio" defaultChecked={a.entregado} />
-                            <span>{a.texto}</span>
-                            {a.nota && <span className="texto-auxiliar">{a.nota}</span>}
-                        </label>
-                    ))}
-                </fieldset>
+  const registrar = (e) => {
+    e.preventDefault();
+    acciones.entregarEquipo(solicitud.id, {
+      fecha: fechaEntrega,
+      accesoriosEntregados: accesoriosMarcados,
+      observaciones,
+    });
+    navigate('/constancia/' + solicitud.id);
+  };
 
-                <div className="campo">
-                    <label className="campo__etiqueta" htmlFor="fecha-entrega">Fecha de entrega</label>
-                    <input
-                        className="campo__input codigo"
-                        type="text"
-                        id="fecha-entrega"
-                        defaultValue="16/09/2026 · 09:20"
-                    />
-                </div>
+  return (
+    <>
+      <nav className="migas">
+        <Link to="/encargado/solicitudes">Solicitudes</Link> / <span className="codigo">{solicitud.id}</span> / <span>Registrar entrega</span>
+      </nav>
+      <h1 className="titulo-pantalla">Registrar entrega</h1>
 
-                <div className="campo">
-                    <label className="campo__etiqueta" htmlFor="observaciones">Observaciones del estado inicial</label>
-                    <textarea
-                        className="campo__input"
-                        id="observaciones"
-                        rows={4}
-                        defaultValue="Carcasa con rayadura superficial en la tapa. Pantalla y perillas operativas."
-                    />
-                </div>
+      <form className="formulario" onSubmit={registrar}>
+        <section className="resumen">
+          <dl className="resumen__lista">
+            <div className="resumen__item">
+              <dt className="campo__etiqueta">Estudiante</dt>
+              <dd>{estudiante?.nombre}</dd>
+            </div>
+            <div className="resumen__item">
+              <dt className="campo__etiqueta">Solicitud</dt>
+              <dd className="codigo">{solicitud.id}</dd>
+            </div>
+            <div className="resumen__item">
+              <dt className="campo__etiqueta">Equipo y unidad</dt>
+              <dd>{equipo?.nombre} · <span className="codigo">{solicitud.unidadCodigo}</span></dd>
+            </div>
+            <div className="resumen__item">
+              <dt className="campo__etiqueta">Devolución pactada</dt>
+              <dd className="codigo">{solicitud.fechaFin}</dd>
+            </div>
+          </dl>
+        </section>
 
-                <div className="formulario__acciones">
-                    <Link className="btn btn--secondary" to="/bandeja">Cancelar</Link>
-                    <button className="btn btn--primary" type="submit">
-                        Registrar entrega y generar constancia
-                    </button>
-                </div>
-            </form>
-        </>
-    );
+        <fieldset className="campo-grupo">
+          <legend className="subtitulo">Accesorios entregados</legend>
+          {(equipo?.accesorios || []).map((acc) => (
+            <label className="checklist__item" key={acc}>
+              <input type="checkbox" checked={accesoriosMarcados.includes(acc)} onChange={() => toggleAccesorio(acc)} />
+              <span>{acc}</span>
+            </label>
+          ))}
+        </fieldset>
+
+        <div className="campo">
+          <label className="campo__etiqueta" htmlFor="fecha-entrega">Fecha de entrega</label>
+          <input className="campo__input codigo" type="date" id="fecha-entrega" value={fechaEntrega} onChange={(e) => setFechaEntrega(e.target.value)} />
+        </div>
+
+        <div className="campo">
+          <label className="campo__etiqueta" htmlFor="observaciones">Observaciones del estado inicial</label>
+          <textarea className="campo__input" id="observaciones" rows={4} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
+        </div>
+
+        <div className="formulario__acciones">
+          <Link className="btn btn--secondary" to="/encargado/solicitudes">Cancelar</Link>
+          <button className="btn btn--primary" type="submit">Registrar entrega y generar constancia</button>
+        </div>
+      </form>
+    </>
+  );
 }

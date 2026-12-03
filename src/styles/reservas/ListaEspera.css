@@ -162,3 +162,7 @@
     padding: 20px 12px;
   }
 }
+
+/* AJUSTE LAYOUT UNIFICADO */
+.layout-main .espera-page { min-height: auto; background: transparent; }
+.layout-main .espera-page .espera-main { padding: 0; }

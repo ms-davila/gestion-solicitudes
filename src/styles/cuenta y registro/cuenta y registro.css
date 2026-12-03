@@ -7,7 +7,6 @@
 /* CONTENEDOR PRINCIPAL */
 
 .pagina-cuenta {
-  min-height: 100vh;
   display: flex;
   flex-direction: column;
   background-color: var(--bg);
@@ -600,3 +599,15 @@
     gap: 8px;
   }
 }
+.layout-main .pagina-cuenta {
+  min-height: auto;
+  background-color: transparent;
+}
+
+.layout-main .pagina-cuenta main {
+  padding: 0;
+}
+
+/* AJUSTE LAYOUT UNIFICADO */
+.layout-main .pagina-cuenta { min-height: auto; background-color: transparent; }
+.layout-main .pagina-cuenta main { padding: 0; }

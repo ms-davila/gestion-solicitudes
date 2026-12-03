@@ -628,3 +628,7 @@
   z-index: 3;
   background: var(--surface);
 }
+
+/* AJUSTE LAYOUT UNIFICADO */
+.layout-main .pagina-devoluciones { min-height: auto; background: transparent; }
+.layout-main .pagina-devoluciones .contenido { padding: 0; }

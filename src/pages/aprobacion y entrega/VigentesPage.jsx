@@ -1,248 +1,151 @@
-import { useEffect } from "react";
-
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { useAlmacen } from "../../context/AlmacenContext";
+import { EstadoVacio } from "../../shared/ui";
 import "../../styles/aprobacion y entrega/base.css";
 import "../../styles/aprobacion y entrega/layout.css";
 import "../../styles/aprobacion y entrega/componentes.css";
 import "../../styles/aprobacion y entrega/historia4.css";
 
-// Datos simulados de préstamos.
-// Se exportan para calcular el contador del menú lateral.
-export const GRUPOS = [
-  {
-    clave: "vencidos",
-    titulo: "Vencidos",
-    columna: "Retraso",
-    claseFila: "tabla__fila--vencido",
-    acciones: "registrar",
-    filas: [
-      {
-        codigo: "PRE-2026-0291",
-        unidad: "INV-TAB-0004",
-        estudiante: "Camila Quispe Andrade",
-        vence: "11/09/2026",
-        indicador: "vencido",
-        texto: "3 d de retraso",
-      },
-      {
-        codigo: "PRE-2026-0303",
-        unidad: "INV-CAM-0012",
-        estudiante: "Alejandra Huamán Solís",
-        vence: "12/09/2026",
-        indicador: "vencido",
-        texto: "2 d de retraso",
-      },
-    ],
-  },
-  {
-    clave: "hoy",
-    titulo: "Vencen hoy",
-    columna: "Estado",
-    claseFila: "tabla__fila--hoy",
-    acciones: "registrar",
-    filas: [
-      {
-        codigo: "PRE-2026-0311",
-        unidad: "INV-MUL-0021",
-        estudiante: "Lucía Paredes Ynga",
-        vence: "14/09/2026",
-        indicador: "hoy",
-        texto: "vence hoy",
-      },
-    ],
-  },
-  {
-    clave: "curso",
-    titulo: "En curso",
-    columna: "Días restantes",
-    claseFila: "",
-    acciones: "curso",
-    filas: [
-      {
-        codigo: "PRE-2026-0318",
-        unidad: "INV-OSC-0042",
-        estudiante: "Renzo Mendoza Cárdenas",
-        vence: "21/09/2026",
-        indicador: "normal",
-        texto: "vence en 7 d",
-      },
-      {
-        codigo: "PRE-2026-0319",
-        unidad: "INV-CAM-0009",
-        estudiante: "Fabiana Loayza Ramos",
-        vence: "19/09/2026",
-        indicador: "normal",
-        texto: "vence en 5 d",
-      },
-      {
-        codigo: "PRE-2026-0320",
-        unidad: "INV-TRI-0007",
-        estudiante: "Mateo Chávez Ríos",
-        vence: "17/09/2026",
-        indicador: "pronto",
-        texto: "vence en 3 d",
-      },
-      {
-        codigo: "PRE-2026-0321",
-        unidad: "INV-ARD-0015",
-        estudiante: "Diego Salcedo Vera",
-        vence: "25/09/2026",
-        indicador: "normal",
-        texto: "vence en 11 d",
-      },
-      {
-        codigo: "PRE-2026-0322",
-        unidad: "INV-RED-0002",
-        estudiante: "Sebastián Rojas Ynga",
-        vence: "23/09/2026",
-        indicador: "normal",
-        texto: "vence en 9 d",
-      },
-    ],
-  },
-];
+export const GRUPOS = [];
 
 export default function VigentesPage() {
+  const { solicitudes, usuarios, acciones } = useAlmacen();
+  const [searchParams] = useSearchParams();
+  const soloVencidos = searchParams.get("filtro") === "vencidos";
+  const [modalRenovar, setModalRenovar] = useState(null);
+  const [nuevaFecha, setNuevaFecha] = useState("");
+
   useEffect(() => {
-    document.title =
-      "Préstamos vigentes · Almacén de Equipos";
+    document.title = "Préstamos vigentes · Almacén de Equipos";
   }, []);
 
-  // CONTADORES AUTOMÁTICOS
-  const totalPrestamos = GRUPOS.reduce(
-    (total, grupo) => total + grupo.filas.length,
-    0
-  );
+  const hoy = new Date().toISOString().split("T")[0];
 
-  const vencenHoy =
-    GRUPOS.find((grupo) => grupo.clave === "hoy")
-      ?.filas.length ?? 0;
+  const grupos = useMemo(() => {
+    const vigentes = solicitudes.filter((s) => s.estado === "entregada").map((s) => {
+      const est = usuarios.find((u) => u.id === s.estudianteId);
+      const diff = Math.round((new Date(s.fechaFin) - new Date(hoy)) / 86400000);
+      return {
+        ...s,
+        codigo: s.codigoPrestamo || s.id,
+        unidad: s.unidadCodigo,
+        estudiante: est?.nombre || s.estudianteId,
+        vence: s.fechaFin,
+        diff,
+      };
+    });
 
-  const vencidos =
-    GRUPOS.find((grupo) => grupo.clave === "vencidos")
-      ?.filas.length ?? 0;
+    return [
+      {
+        clave: "vencidos",
+        titulo: "Vencidos",
+        columna: "Retraso",
+        claseFila: "tabla__fila--vencido",
+        acciones: "registrar",
+        filas: vigentes.filter((v) => v.diff < 0).map((v) => ({ ...v, indicador: "vencido", texto: Math.abs(v.diff) + " d de retraso" })),
+      },
+      {
+        clave: "hoy",
+        titulo: "Vencen hoy",
+        columna: "Estado",
+        claseFila: "tabla__fila--hoy",
+        acciones: "registrar",
+        filas: vigentes.filter((v) => v.diff === 0).map((v) => ({ ...v, indicador: "hoy", texto: "vence hoy" })),
+      },
+      {
+        clave: "curso",
+        titulo: "En curso",
+        columna: "Días restantes",
+        claseFila: "",
+        acciones: "curso",
+        filas: vigentes.filter((v) => v.diff > 0).map((v) => ({ ...v, indicador: v.diff <= 2 ? "pronto" : "normal", texto: "vence en " + v.diff + " d" })),
+      },
+    ].filter((g) => !soloVencidos || g.clave === "vencidos");
+  }, [solicitudes, usuarios, hoy, soloVencidos]);
+
+  const totalPrestamos = grupos.reduce((sum, g) => sum + g.filas.length, 0);
 
   return (
     <>
-      {/* ENCABEZADO */}
       <div className="encabezado-pantalla">
         <div>
-          <h1 className="titulo-pantalla">
-            Préstamos vigentes
-          </h1>
-
-          <p className="texto-auxiliar">
-            {totalPrestamos} préstamos activos ·{" "}
-            {vencenHoy} vencen hoy ·{" "}
-            {vencidos} vencidos
-          </p>
+          <h1 className="titulo-pantalla">{soloVencidos ? "Préstamos vencidos" : "Préstamos vigentes"}</h1>
+          <p className="texto-auxiliar">{totalPrestamos} préstamos en seguimiento</p>
         </div>
       </div>
 
-      {/* GRUPOS DE PRÉSTAMOS */}
-      {GRUPOS.map((grupo) => (
-        <GrupoPrestamos
-          key={grupo.clave}
-          grupo={grupo}
-        />
-      ))}
+      {totalPrestamos === 0 ? (
+        <EstadoVacio titulo="No hay préstamos en esta vista" />
+      ) : (
+        grupos.map((grupo) => (
+          <section key={grupo.clave} className={"grupo grupo--" + grupo.clave}>
+            <h2 className="subtitulo">
+              {grupo.titulo} <span className="grupo__contador">{grupo.filas.length}</span>
+            </h2>
+            <div className="tabla-contenedor">
+              <table className="tabla">
+                <thead>
+                  <tr>
+                    <th>Préstamo</th><th>Unidad</th><th>Estudiante</th><th>Vencimiento</th><th>{grupo.columna}</th><th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {grupo.filas.map((fila) => (
+                    <tr key={fila.codigo} className={"tabla__fila " + grupo.claseFila}>
+                      <td className="codigo">{fila.codigo}</td>
+                      <td className="codigo">{fila.unidad}</td>
+                      <td>{fila.estudiante}</td>
+                      <td className="codigo">{fila.vence}</td>
+                      <td><span className={"indicador indicador--" + fila.indicador}>{fila.texto}</span></td>
+                      <td className="tabla__acciones">
+                        <Link className="btn btn--primary" to={"/encargado/devoluciones?prestamo=" + fila.codigo}>
+                          {grupo.acciones === "registrar" ? "Registrar devolución" : "Devolución"}
+                        </Link>
+                        {grupo.acciones === "curso" && (
+                          <button
+                            type="button"
+                            className="btn btn--tertiary"
+                            onClick={() => {
+                              setModalRenovar(fila);
+                              setNuevaFecha(fila.vence);
+                            }}
+                          >
+                            Renovar
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ))
+      )}
+
+      {modalRenovar && (
+        <div className="modal" role="dialog" aria-modal="true">
+          <div className="modal__fondo" onClick={() => setModalRenovar(null)} />
+          <div className="modal__caja">
+            <h2 className="modal__titulo">Renovar préstamo {modalRenovar.codigo}</h2>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              acciones.renovarPrestamo(modalRenovar.id, nuevaFecha);
+              setModalRenovar(null);
+            }}>
+              <div className="campo">
+                <label className="campo__etiqueta">Nueva fecha de devolución</label>
+                <input type="date" className="campo__input codigo" value={nuevaFecha} min={modalRenovar.vence} onChange={(e) => setNuevaFecha(e.target.value)} required />
+              </div>
+              <div className="modal__acciones">
+                <button type="button" className="btn btn--secondary" onClick={() => setModalRenovar(null)}>Cancelar</button>
+                <button type="submit" className="btn btn--primary">Confirmar renovación</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
-  );
-}
-
-/* ==========================================
-   TABLA DE CADA GRUPO DE PRÉSTAMOS
-   ========================================== */
-
-function GrupoPrestamos({ grupo }) {
-  return (
-    <section
-      className={`grupo grupo--${grupo.clave}`}
-    >
-      <h2 className="subtitulo">
-        {grupo.titulo}{" "}
-        <span className="grupo__contador">
-          {grupo.filas.length}
-        </span>
-      </h2>
-
-      <div className="tabla-contenedor">
-        <table className="tabla">
-          <thead>
-            <tr>
-              <th scope="col">Préstamo</th>
-              <th scope="col">Unidad</th>
-              <th scope="col">Estudiante</th>
-              <th scope="col">Vencimiento</th>
-              <th scope="col">{grupo.columna}</th>
-              <th scope="col">Acción</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {grupo.filas.map((fila) => (
-              <tr
-                key={fila.codigo}
-                className={
-                  `tabla__fila ${grupo.claseFila}`.trim()
-                }
-              >
-                <td className="codigo">
-                  {fila.codigo}
-                </td>
-
-                <td className="codigo">
-                  {fila.unidad}
-                </td>
-
-                <td>
-                  {fila.estudiante}
-                </td>
-
-                <td className="codigo">
-                  {fila.vence}
-                </td>
-
-                <td>
-                  <span
-                    className={
-                      `indicador indicador--${fila.indicador}`
-                    }
-                  >
-                    {fila.texto}
-                  </span>
-                </td>
-
-                <td className="tabla__acciones">
-                  {grupo.acciones === "registrar" ? (
-                    <button
-                      type="button"
-                      className="btn btn--primary"
-                    >
-                      Registrar devolución
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn--secondary"
-                      >
-                        Devolución
-                      </button>
-
-                      <button
-                        type="button"
-                        className="btn btn--tertiary"
-                      >
-                        Renovar
-                      </button>
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
   );
 }

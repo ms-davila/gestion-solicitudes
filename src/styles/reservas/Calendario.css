@@ -403,3 +403,8 @@
     flex-wrap: wrap;
   }
 }
+
+
+/* AJUSTE LAYOUT UNIFICADO */
+.layout-main .cal-page { min-height: auto; background: transparent; }
+.layout-main .cal-main { padding: 0; }

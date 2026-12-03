@@ -387,3 +387,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     padding-right: 32px;
   }
 }
+
+/* AJUSTE LAYOUT UNIFICADO */
+.layout-main .solicitudes-page { min-height: auto; background: transparent; }
+.layout-main .solicitudes-page .solicitudes-main { padding: 0; }
+.layout-main .solicitudes-page .cabezal { margin-top: 0; }

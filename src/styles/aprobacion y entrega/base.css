@@ -108,3 +108,6 @@
   font-family: var(--font-codigo);
   font-weight: 400;
 }
+
+/* AJUSTE LAYOUT UNIFICADO */
+.layout-main .pagina { min-height: auto; background: transparent; }

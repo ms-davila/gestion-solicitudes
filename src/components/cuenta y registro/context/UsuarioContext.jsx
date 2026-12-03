@@ -1,106 +1,71 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import React, { useMemo } from 'react';
+import { useAlmacen } from '../../../context/AlmacenContext';
 
-const USUARIO_PRUEBA = {
-    rol: 'estudiante',
-    nombres: 'Renzo Andrés',
-    apellidos: 'Mendoza Cárdenas',
-    carrera: 'Ingeniería Electrónica',
-    ciclo: '6.º',
-    correo: 'rmendoza@aloe.ulima.edu.pe',
-    clave: 'Hola1234',
-    celular: '987 654 321',
-    prestamos: 14,
-    retrasos: 2,
-    deuda: 45,
-    motivoDeuda: 'por 3 días de retraso en PRE-2026-0291',
-};
+function normalizarUsuario(u) {
+  if (!u) return null;
+  const partes = (u.nombre || '').trim().split(/\s+/);
+  const nombres = u.nombres || partes[0] || '';
+  const apellidos = u.apellidos || partes.slice(1).join(' ') || nombres;
 
-// Encargado de prueba para poder entrar al panel (Historia 2 en adelante)
-const ENCARGADO_PRUEBA = {
-    rol: 'encargado',
-    nombres: 'Elena Sofía',
-    apellidos: 'Rivas Talledo',
-    correo: 'erivas@ulima.edu.pe',
-    clave: 'Hola1234',
-    almacen: 'Almacén H-102',
-    anexo: '3120',
-    estado: 'Aprobado',
-    deuda: 0,
-};
+  return {
+    ...u,
+    nombres,
+    apellidos,
+    nombre: u.nombre || (nombres + ' ' + apellidos).trim(),
+    celular: u.celular || '',
+    prestamos: u.prestamos ?? 0,
+    retrasos: u.retrasos ?? 0,
+    deuda: Number(u.deuda ?? 0),
+    motivoDeuda: u.motivoDeuda || '',
+  };
+}
 
-const USUARIOS_BASE = [USUARIO_PRUEBA, ENCARGADO_PRUEBA];
+export function UsuarioProvider({ children }) {
+  return <>{children}</>;
+}
 
-const UsuarioContext = createContext(null);
+export function useUsuario() {
+  const { usuarioActual, acciones, usuarios } = useAlmacen();
+  const usuarioSesion = useMemo(() => normalizarUsuario(usuarioActual), [usuarioActual]);
 
-export const UsuarioProvider = ({ children }) => {
+  const login = (correo, clave) => {
+    try {
+      return normalizarUsuario(acciones.login(correo, clave));
+    } catch {
+      return null;
+    }
+  };
 
-    const [usuarios, setUsuarios] = useState(() => {
-        try {
-            const guardado = JSON.parse(localStorage.getItem('usuarios'));
-            if (Array.isArray(guardado) && guardado.length > 0) {
-                // Se agregan los usuarios de prueba si aún no existen en el almacenamiento
-                const faltantes = USUARIOS_BASE.filter(b => !guardado.some(u => u.correo === b.correo));
-                return [...guardado, ...faltantes];
-            }
-        } catch (e) {
-            console.error(e);
-        }
-        return USUARIOS_BASE;
-    });
+  const existeCorreo = (correo) => {
+    const objetivo = (correo || '').trim().toLowerCase();
+    return usuarios.some((u) => (u.correo || '').toLowerCase() === objetivo);
+  };
 
-    const [sesion, setSesion] = useState(
-        () => sessionStorage.getItem('sesion') || localStorage.getItem('sesion')
-    );
+  const create = (datos) => {
+    const nombreCompleto = ((datos.nombres || '') + ' ' + (datos.apellidos || '')).trim();
+    const payload = { ...datos, nombre: datos.nombre || nombreCompleto };
+    return datos.rol === 'encargado'
+      ? acciones.registrarEncargado(payload)
+      : acciones.registrarEstudiante(payload);
+  };
 
-    useEffect(() => {
-        localStorage.setItem('usuarios', JSON.stringify(usuarios));
-    }, [usuarios]);
+  const update = (correo, cambios) => {
+    const objetivo = (correo || '').trim().toLowerCase();
+    const encontrado = usuarios.find((u) => (u.correo || '').toLowerCase() === objetivo);
+    if (!encontrado) return null;
+    return normalizarUsuario({ ...encontrado, ...cambios });
+  };
 
-    const usuarioSesion = usuarios.find(u => u.correo === sesion) || null;
-
-    const existeCorreo = (correo) => usuarios.some(u => u.correo === correo);
-
-    const iniciarSesion = (correo, recordar) => {
-        // Se limpia cualquier sesión anterior para que no gane la del estudiante
-        localStorage.removeItem('sesion');
-        sessionStorage.removeItem('sesion');
-        if (recordar) {
-            localStorage.setItem('sesion', correo);
-        } else {
-            sessionStorage.setItem('sesion', correo);
-        }
-        setSesion(correo);
-    };
-
-    const login = (correo, clave, recordar) => {
-        const encontrado = usuarios.find(u => u.correo === correo && u.clave === clave);
-        if (!encontrado) {
-            return null;
-        }
-        iniciarSesion(encontrado.correo, recordar);
-        return encontrado;
-    };
-
-    const logout = () => {
-        localStorage.removeItem('sesion');
-        sessionStorage.removeItem('sesion');
-        setSesion(null);
-    };
-
-    const create = (nuevo) => {
-        setUsuarios(prev => [...prev, nuevo]);
-        iniciarSesion(nuevo.correo, true);
-    };
-
-    const update = (correo, datos) => {
-        setUsuarios(prev => prev.map(u => (u.correo === correo ? { ...u, ...datos } : u)));
-    };
-
-    return (
-        <UsuarioContext.Provider value={{ usuarios, usuarioSesion, existeCorreo, login, logout, create, update }}>
-            {children}
-        </UsuarioContext.Provider>
-    );
-};
-
-export const useUsuario = () => useContext(UsuarioContext);
+  return {
+    usuario: usuarioSesion,
+    usuarioSesion,
+    usuarios,
+    login,
+    logout: acciones.logout,
+    registrarEstudiante: acciones.registrarEstudiante,
+    registrarEncargado: acciones.registrarEncargado,
+    existeCorreo,
+    create,
+    update,
+  };
+}

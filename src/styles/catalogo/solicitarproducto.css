@@ -451,3 +451,7 @@
     padding: 20px;
   }
 }
+
+/* AJUSTE LAYOUT UNIFICADO */
+.layout-main .prestamo-page { min-height: auto; background: transparent; }
+.layout-main .prestamo-page .prestamo-main { padding: 0; }
