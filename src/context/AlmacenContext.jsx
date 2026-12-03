@@ -25,6 +25,18 @@ export function AlmacenProvider({ children, seedInicial = {} }) {
   };
 
   useEffect(() => {
+    if (!localStorage.getItem('seed_v2_10_equipos')) {
+      const preservar = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.toLowerCase().includes('sesion') || k === 'reservasH6' || k === 'solicitudes_catalogo')) {
+          preservar[k] = localStorage.getItem(k);
+        }
+      }
+      localStorage.clear();
+      Object.entries(preservar).forEach(([k, v]) => localStorage.setItem(k, v));
+      localStorage.setItem('seed_v2_10_equipos', '1');
+    }
     inicializarSemillaSiVacio(seedInicial);
     recargarTodo();
   }, []);
