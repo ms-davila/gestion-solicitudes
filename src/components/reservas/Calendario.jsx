@@ -90,7 +90,7 @@ export default function Calendario() {
     return fecha >= fechaInicio && fecha <= fechaFin;
   }
 
-  function confirmarReserva() {
+  async function confirmarReserva() {
     if (!fechaInicio || !fechaFin || !equipoSeleccionado) return;
     if (!usuarioActual || usuarioActual.rol !== "estudiante") {
       setMensaje({ tipo: "error", texto: "Debes iniciar sesión como estudiante para reservar." });
@@ -118,7 +118,7 @@ export default function Calendario() {
 
     const disponible = disponibilidadRango(fechaInicio, fechaFin) > 0;
     try {
-      acciones.crearSolicitudOReserva({
+      await acciones.crearSolicitudOReserva({
         tipo: "reserva",
         estado: disponible ? "confirmada" : "lista_espera",
         estudianteId: usuarioActual.id,

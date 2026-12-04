@@ -129,9 +129,13 @@ export default function VigentesPage() {
           <div className="modal__fondo" onClick={() => setModalRenovar(null)} />
           <div className="modal__caja">
             <h2 className="modal__titulo">Renovar préstamo {modalRenovar.codigo}</h2>
-            <form onSubmit={(e) => {
+            <form onSubmit={async (e) => {
               e.preventDefault();
-              acciones.renovarPrestamo(modalRenovar.id, nuevaFecha);
+              try {
+                await acciones.renovarPrestamo(modalRenovar.id, nuevaFecha);
+              } catch (err) {
+                acciones.notificar(err.message, 'error');
+              }
               setModalRenovar(null);
             }}>
               <div className="campo">

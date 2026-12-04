@@ -136,8 +136,12 @@ export default function MisSolicitudes() {
           mensaje={"¿Confirmas que deseas retirar tu solicitud para «" + (solicitudARetirar?.nombreEquipo || "") + "»?"}
           textoConfirmar="Sí, retirar"
           onCancelar={() => setSolicitudARetirar(null)}
-          onConfirmar={() => {
-            acciones.retirarSolicitud(solicitudARetirar.id);
+          onConfirmar={async () => {
+            try {
+              await acciones.retirarSolicitud(solicitudARetirar.id);
+            } catch (err) {
+              acciones.notificar(err.message, 'error');
+            }
             setSolicitudARetirar(null);
           }}
         />

@@ -52,7 +52,7 @@ export default function ListaEspera() {
                       <td><span className="espera-estado">{r.tieneDeuda ? "Con deuda" : r.unidadLibre ? "Unidad libre" : "En pausa"}</span></td>
                       <td>
                         {r.unidadLibre && !r.tieneDeuda ? (
-                          <button type="button" className="btn btn-primario" style={{ minHeight: "34px", padding: "0 12px" }} onClick={() => acciones.aprobarSolicitud(r.id, r.unidadLibre, "Asignado desde lista de espera")}>
+                          <button type="button" className="btn btn-primario" style={{ minHeight: "34px", padding: "0 12px" }} onClick={async () => { try { await acciones.aprobarSolicitud(r.id, r.unidadLibre, "Asignado desde lista de espera"); } catch (err) { acciones.notificar(err.message, 'error'); } }}>
                             Asignar ({r.unidadLibre})
                           </button>
                         ) : (

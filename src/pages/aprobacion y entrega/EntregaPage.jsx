@@ -30,14 +30,18 @@ export default function EntregaPage() {
     setAccesoriosMarcados((prev) => prev.includes(acc) ? prev.filter((a) => a !== acc) : [...prev, acc]);
   };
 
-  const registrar = (e) => {
+  const registrar = async (e) => {
     e.preventDefault();
-    acciones.entregarEquipo(solicitud.id, {
+    try {
+      await acciones.entregarEquipo(solicitud.id, {
       fecha: fechaEntrega,
       accesoriosEntregados: accesoriosMarcados,
       observaciones,
     });
-    navigate('/constancia/' + solicitud.id);
+      navigate('/constancia/' + solicitud.id);
+    } catch (err) {
+      acciones.notificar(err.message, 'error');
+    }
   };
 
   return (

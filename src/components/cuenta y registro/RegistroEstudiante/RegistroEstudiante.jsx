@@ -26,7 +26,7 @@ const RegistroEstudiante = () => {
         setForm({ ...form, [name]: value });
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         const correo = form.correo.trim().toLowerCase();
 
@@ -55,7 +55,9 @@ const RegistroEstudiante = () => {
             return;
         }
 
-        create({
+        try {
+            await create({
+            codigo: correo.split('@')[0],
             rol: 'estudiante',
             nombres: form.nombres.trim(),
             apellidos: form.apellidos.trim(),
@@ -74,7 +76,10 @@ const RegistroEstudiante = () => {
             clase: 'alerta-verde',
             contenido: <><b>✓ Cuenta creada.</b> Enviamos un enlace de verificación a <span className="codigo">{correo}</span>. Válido por 24 horas.</>,
         });
-        setTimeout(() => navigate('/mi-cuenta'), 2000);
+        setTimeout(() => navigate('/login'), 2000);
+        } catch (err) {
+            setAviso({ clase: 'alerta-roja', contenido: err.errores ? Object.values(err.errores).join(" ") : err.message });
+        }
     };
 
     return (

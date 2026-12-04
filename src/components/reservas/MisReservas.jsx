@@ -105,8 +105,12 @@ export default function MisReservas() {
           <ModalCancelacion
             reserva={reservaSeleccionada}
             cerrar={() => setReservaSeleccionada(null)}
-            confirmar={() => {
-              acciones.cancelarReserva(reservaSeleccionada.id);
+            confirmar={async () => {
+              try {
+                await acciones.cancelarReserva(reservaSeleccionada.id);
+              } catch (err) {
+                acciones.notificar(err.message, 'error');
+              }
               setReservaSeleccionada(null);
             }}
           />

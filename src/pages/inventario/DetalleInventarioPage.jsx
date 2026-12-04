@@ -39,7 +39,7 @@ export default function DetalleInventarioPage() {
     setSearchParams({ tab: t });
   };
 
-  const guardarNuevaUnidad = (e) => {
+  const guardarNuevaUnidad = async (e) => {
     e.preventDefault();
     setErrorUnidad("");
     if (!codigoUnidad.trim()) {
@@ -47,7 +47,7 @@ export default function DetalleInventarioPage() {
       return;
     }
     try {
-      acciones.crearUnidad(equipo.id, { codigo: codigoUnidad, ubicacion: ubicacionUnidad });
+      await acciones.crearUnidad(equipo.id, { codigo: codigoUnidad, ubicacion: ubicacionUnidad });
       setModalNuevaUnidad(false);
       setCodigoUnidad("");
     } catch (err) {
@@ -55,15 +55,20 @@ export default function DetalleInventarioPage() {
     }
   };
 
-  const guardarEstadoUnidad = (e) => {
+  const guardarEstadoUnidad = async (e) => {
     e.preventDefault();
-    acciones.cambiarEstadoUnidad(modalEstado.codigo, nuevoEstado, motivoEstado || nuevoEstado);
+    try {
+      await acciones.cambiarEstadoUnidad(modalEstado.codigo, nuevoEstado, motivoEstado || nuevoEstado);
+    } catch (err) {
+      acciones.notificar(err.message, 'error');
+    }
     setModalEstado(null);
   };
 
-  const guardarCondiciones = (e) => {
+  const guardarCondiciones = async (e) => {
     e.preventDefault();
-    acciones.actualizarEquipo(equipo.id, {
+    try {
+      await acciones.actualizarEquipo(equipo.id, {
       condiciones: {
         diasMaximos: Number(cond.diasMaximos) || 7,
         requiereDocente: cond.requiereDocente,
@@ -71,6 +76,9 @@ export default function DetalleInventarioPage() {
         penalidadDia: Number(cond.penalidadDia) || 10,
       },
     });
+    } catch (err) {
+      acciones.notificar(err.message, 'error');
+    }
   };
 
   const estiloInput = { width: "100%", minHeight: "40px", padding: "8px 12px", border: "1px solid var(--color-borde)", borderRadius: "var(--radio)", background: "var(--color-superficie)" };

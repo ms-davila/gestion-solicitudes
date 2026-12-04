@@ -152,9 +152,9 @@ export default function BandejaPage() {
           solicitud={modal.solicitud}
           unidades={modal.disponibles}
           onCerrar={() => setModal(null)}
-          onConfirmar={(codigo) => {
+          onConfirmar={async (codigo) => {
             try {
-              acciones.aprobarSolicitud(modal.solicitud.id, codigo, "Aprobada");
+              await acciones.aprobarSolicitud(modal.solicitud.id, codigo, "Aprobada");
               setModal(null);
             } catch (err) {
               setErrorAccion(err.message);
@@ -183,8 +183,12 @@ export default function BandejaPage() {
       {modal?.tipo === "rechazar" && (
         <ModalRechazarSolicitud
           onCerrar={() => setModal(null)}
-          onConfirmar={(motivoTexto) => {
-            acciones.rechazarSolicitud(modal.solicitud.id, motivoTexto);
+          onConfirmar={async (motivoTexto) => {
+            try {
+              await acciones.rechazarSolicitud(modal.solicitud.id, motivoTexto);
+            } catch (err) {
+              setErrorAccion(err.message);
+            }
             setModal(null);
           }}
         />

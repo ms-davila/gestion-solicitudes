@@ -51,13 +51,13 @@ export default function SolicitarProducto() {
   const fechasInvalidas = diasX < 1 || diasX > duracionMaximaY;
   const botonBloqueado = fechasInvalidas || !aceptoCondiciones || !motivoValido || !producto;
 
-  const handleEnviar = (e) => {
+  const handleEnviar = async (e) => {
     e.preventDefault();
     setErrorForm("");
     if (botonBloqueado || !usuarioActual) return;
 
     try {
-      acciones.crearSolicitudOReserva({
+      await acciones.crearSolicitudOReserva({
         tipo: "solicitud",
         estudianteId: usuarioActual.id,
         equipoId: producto.id,

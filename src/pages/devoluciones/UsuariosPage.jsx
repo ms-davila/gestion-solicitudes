@@ -57,7 +57,7 @@ export default function UsuariosPage() {
                 className={"btn " + (est.estado === "bloqueado" ? "btn-primario" : "btn-peligro")}
                 onClick={() => {
                   if (est.estado === "bloqueado") {
-                    acciones.toggleBloqueoUsuario(est.id, false);
+                    acciones.toggleBloqueoUsuario(est.id, false).catch((err) => acciones.notificar(err.message, 'error'));
                   } else {
                     setMotivoBloqueo("");
                     setModalBloqueo(est);
@@ -120,13 +120,13 @@ export default function UsuariosPage() {
             textoConfirmar="Registrar pago"
             esDestructivo={false}
             onCancelar={() => setConfirmarPago(null)}
-            onConfirmar={() => acciones.registrarPago(confirmarPago.id)}
+            onConfirmar={() => acciones.registrarPago(confirmarPago.id).catch((err) => acciones.notificar(err.message, 'error'))}
           />
 
           <Modal abierto={Boolean(modalBloqueo)} titulo={"Bloquear cuenta · " + (modalBloqueo?.nombre || "")} onCerrar={() => setModalBloqueo(null)}>
             <form onSubmit={(e) => {
               e.preventDefault();
-              acciones.toggleBloqueoUsuario(modalBloqueo.id, true, motivoBloqueo || "Bloqueo administrativo");
+              acciones.toggleBloqueoUsuario(modalBloqueo.id, true, motivoBloqueo || "Bloqueo administrativo").catch((err) => acciones.notificar(err.message, 'error'));
               setModalBloqueo(null);
             }}>
               <Campo label="Motivo del bloqueo" obligatorio>

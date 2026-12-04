@@ -44,7 +44,7 @@ export default function EquipoFormPage() {
     return Object.keys(err).length === 0;
   };
 
-  const guardar = (e) => {
+  const guardar = async (e) => {
     e.preventDefault();
     if (!validar()) return;
 
@@ -64,12 +64,16 @@ export default function EquipoFormPage() {
       },
     };
 
-    if (existente) {
-      acciones.actualizarEquipo(existente.id, payload);
-      navigate("/encargado/inventario/" + existente.id);
-    } else {
-      const creado = acciones.crearEquipo(payload);
-      navigate("/encargado/inventario/" + creado.id);
+    try {
+      if (existente) {
+        await acciones.actualizarEquipo(existente.id, payload);
+        navigate("/encargado/inventario/" + existente.id);
+      } else {
+        const creado = await acciones.crearEquipo(payload);
+        navigate("/encargado/inventario/" + creado.id);
+      }
+    } catch (err) {
+      acciones.notificar(err.message, 'error');
     }
   };
 
@@ -180,9 +184,13 @@ export default function EquipoFormPage() {
         mensaje={"¿Seguro que deseas eliminar «" + (existente?.nombre || "") + "» y todas sus unidades del catálogo e inventario?"}
         textoConfirmar="Sí, eliminar"
         onCancelar={() => setConfirmarEliminar(false)}
-        onConfirmar={() => {
-          acciones.eliminarEquipo(existente.id);
-          navigate("/encargado/inventario");
+        onConfirmar={async () => {
+          try {
+            await acciones.eliminarEquipo(existente.id);
+            navigate("/encargado/inventario");
+          } catch (err) {
+            acciones.notificar(err.message, 'error');
+          }
         }}
       />
     </div>

@@ -25,7 +25,7 @@ const RegistroEncargado = () => {
         setForm({ ...form, [name]: value });
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         const correo = form.correo.trim().toLowerCase();
   
@@ -56,7 +56,9 @@ const RegistroEncargado = () => {
         }
 
       
-        create({
+        try {
+            await create({
+            almacenAsignado: form.almacen,
             rol: 'encargado',
             nombres: form.nombres.trim(),
             apellidos: form.apellidos.trim(),
@@ -72,7 +74,10 @@ const RegistroEncargado = () => {
             clase: 'alerta-verde',
             contenido: <><b>✓ Cuenta creada.</b> Quedó en estado «Pendiente de aprobación» hasta que el jefe de laboratorio la apruebe.</>,
         });
-        setTimeout(() => navigate('/inventario'), 2000);
+        setTimeout(() => navigate('/login'), 2000);
+        } catch (err) {
+            setAviso({ clase: 'alerta-roja', contenido: err.errores ? Object.values(err.errores).join(" ") : err.message });
+        }
     };
 
     return (

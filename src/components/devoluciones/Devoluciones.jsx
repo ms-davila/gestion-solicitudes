@@ -43,12 +43,13 @@ export default function Devoluciones() {
     setFaltantes((prev) => prev.includes(acc) ? prev.filter((a) => a !== acc) : [...prev, acc]);
   };
 
-  const registrar = () => {
+  const registrar = async () => {
     if (!prestamo) {
       setMensaje({ tipo: "roja", texto: "No encontramos un préstamo vigente con ese código." });
       return;
     }
-    acciones.devolverEquipo(prestamo.id, {
+    try {
+      await acciones.devolverEquipo(prestamo.id, {
       equipoId: prestamo.equipoId,
       fechaRetorno,
       estadoRetorno,
@@ -56,6 +57,9 @@ export default function Devoluciones() {
       observaciones: descripcion || "Retorno registrado",
     });
     setMensaje({ tipo: "verde", texto: "Devolución registrada correctamente para " + prestamo.codigoPrestamo + "." });
+    } catch (err) {
+      setMensaje({ tipo: "roja", texto: err.message });
+    }
   };
 
   return (
