@@ -28,9 +28,9 @@ export function useUsuario() {
   const { usuarioActual, acciones, usuarios } = useAlmacen();
   const usuarioSesion = useMemo(() => normalizarUsuario(usuarioActual), [usuarioActual]);
 
-  const login = (correo, clave) => {
+  const login = async (correo, clave) => {
     try {
-      return normalizarUsuario(acciones.login(correo, clave));
+      return normalizarUsuario(await acciones.login(correo, clave));
     } catch {
       return null;
     }
@@ -55,6 +55,7 @@ export function useUsuario() {
     if (!encontrado) return null;
     return normalizarUsuario({ ...encontrado, ...cambios });
   };
+
 
   return {
     usuario: usuarioSesion,

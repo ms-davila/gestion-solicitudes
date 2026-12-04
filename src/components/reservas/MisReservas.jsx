@@ -1,66 +1,38 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useUsuario } from "../cuenta y registro/context/UsuarioContext.jsx";
+import { useAlmacen } from "../../context/AlmacenContext";
+import { EstadoVacio } from "../../shared/ui";
 import ModalCancelacion from "./ModalCancelacion.jsx";
 import "../../styles/reservas/MisReservas.css";
 
-const DIAS_ANTICIPACION = 2;
-
-function leerReservas() {
-  try {
-    const datos = JSON.parse(localStorage.getItem("reservasH6") || "[]");
-    return Array.isArray(datos) ? datos : [];
-  } catch {
-    return [];
-  }
-}
-
-function diasHasta(fechaTexto) {
-  const [anio, mes, dia] = fechaTexto.split("-").map(Number);
-  const inicioUTC = Date.UTC(anio, mes - 1, dia);
-  const hoy = new Date();
-  const hoyUTC = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
-  return Math.round((inicioUTC - hoyUTC) / 86400000);
-}
-
 export default function MisReservas() {
   const navigate = useNavigate();
-  const { usuarioSesion } = useUsuario();
-  const correoEstudiante = usuarioSesion?.correo || "";
-
-  const [reservas, setReservas] = useState(leerReservas);
+  const { solicitudes, equipos, usuarioActual, acciones } = useAlmacen();
   const [filtro, setFiltro] = useState("Todas");
   const [reservaSeleccionada, setReservaSeleccionada] = useState(null);
-  const [mensaje, setMensaje] = useState("");
 
-  const misReservas = reservas.filter((r) => correoEstudiante && r.estudianteCorreo === correoEstudiante);
-  const reservasFiltradas = misReservas.filter((r) => filtro === "Todas" || r.estado === filtro);
+  const misReservas = useMemo(() => {
+    return solicitudes
+      .filter((s) => s.estudianteId === usuarioActual?.id && (s.tipo === "reserva" || s.estado === "lista_espera"))
+      .map((s) => {
+        const eq = equipos.find((e) => e.id === s.equipoId);
+        return {
+          ...s,
+          equipo: eq?.nombre || s.equipoId,
+          inicio: s.fechaInicio,
+          fin: s.fechaFin,
+        };
+      });
+  }, [solicitudes, equipos, usuarioActual]);
 
-  function formatearFecha(fecha) {
-    if (!fecha) return "—";
-    const [anio, mes, dia] = fecha.split("-");
-    return dia + "/" + mes + "/" + anio;
-  }
+  const filtradas = misReservas.filter((r) => filtro === "Todas" || r.estado === filtro);
 
-  function confirmarCancelacion() {
-    if (!reservaSeleccionada) return;
-    const actuales = leerReservas();
-    const nuevasReservas = actuales.map((r) =>
-      r.id === reservaSeleccionada.id && r.estudianteCorreo === correoEstudiante && ["Confirmada", "En espera"].includes(r.estado)
-        ? { ...r, estado: "Cancelada" }
-        : r
-    );
-    localStorage.setItem("reservasH6", JSON.stringify(nuevasReservas));
-    setReservas(nuevasReservas);
-    setReservaSeleccionada(null);
-    setMensaje("Reserva cancelada correctamente.");
-  }
-
-  function puedeSolicitar(reserva) {
-    if (reserva.estado !== "Confirmada" || reserva.solicitudId) return false;
-    const dias = diasHasta(reserva.inicio);
-    return dias >= 0 && dias <= DIAS_ANTICIPACION;
-  }
+  const puestoCola = (res) => {
+    if (res.estado !== "lista_espera") return "—";
+    const cola = solicitudes.filter((s) => s.estado === "lista_espera" && s.equipoId === res.equipoId);
+    const idx = cola.findIndex((s) => s.id === res.id);
+    return "puesto " + (idx + 1) + " de " + cola.length;
+  };
 
   return (
     <div className="mis-page">
@@ -68,82 +40,75 @@ export default function MisReservas() {
         <div className="mis-encabezado">
           <div>
             <h1>Mis reservas</h1>
-            <p>Consulta y administra tus reservas de equipos.</p>
+            <p>{misReservas.filter((r) => r.estado === "confirmada").length} confirmadas · {misReservas.filter((r) => r.estado === "lista_espera").length} en lista de espera</p>
           </div>
           <Link to="/calendario" className="mis-nueva">+ Nueva reserva</Link>
         </div>
 
-        <section className="mis-tarjeta">
-          <div className="mis-filtros">
-            <label htmlFor="filtro-reservas">Filtrar por estado:</label>
-            <select id="filtro-reservas" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
-              <option value="Todas">Todas</option>
-              <option value="Confirmada">Confirmadas</option>
-              <option value="En espera">En espera</option>
-              <option value="Completada">Completadas</option>
-              <option value="Cancelada">Canceladas</option>
-            </select>
-          </div>
+        {filtradas.length === 0 ? (
+          <EstadoVacio
+            titulo="No tienes reservas"
+            descripcion="Revisa el calendario de ocupación de un equipo y reserva con anticipación."
+            accion={<Link to="/calendario" className="btn btn-primario">Ver calendario</Link>}
+          />
+        ) : (
+          <section className="mis-tarjeta">
+            <div className="mis-filtros">
+              <label htmlFor="filtro-reservas">Filtrar por estado:</label>
+              <select id="filtro-reservas" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
+                <option value="Todas">Todas</option>
+                <option value="confirmada">Confirmadas</option>
+                <option value="lista_espera">En espera</option>
+                <option value="cancelada">Canceladas</option>
+              </select>
+            </div>
 
-          <div className="mis-tabla-contenedor">
-            <table className="mis-tabla">
-              <thead>
-                <tr><th>Equipo</th><th>Fecha de inicio</th><th>Fecha de fin</th><th>Estado</th><th>Acciones</th></tr>
-              </thead>
-              <tbody>
-                {reservasFiltradas.length > 0 ? (
-                  reservasFiltradas.map((reserva) => {
-                    const permiteCancelar = ["Confirmada", "En espera"].includes(reserva.estado);
-                    const permiteSolicitar = puedeSolicitar(reserva);
-                    return (
-                      <tr key={reserva.id}>
-                        <td>{reserva.equipo}</td>
-                        <td>{formatearFecha(reserva.inicio)}</td>
-                        <td>{formatearFecha(reserva.fin)}</td>
-                        <td>
-                          <span className={"mis-estado mis-" + reserva.estado.toLowerCase().replaceAll(" ", "-")}>
-                            {reserva.estado}
-                          </span>
-                        </td>
-                        <td>
-                          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
-                            {permiteSolicitar && (
-                              <button
-                                type="button"
-                                className="mis-nueva"
-                                style={{ border: "none", cursor: "pointer" }}
-                                onClick={() => navigate("/solicitar/EQ-00" + reserva.equipoId, { state: { reserva } })}
-                              >
-                                Solicitar préstamo
-                              </button>
-                            )}
-                            {permiteCancelar && (
-                              <button type="button" className="mis-cancelar" onClick={() => setReservaSeleccionada(reserva)}>
-                                Cancelar reserva
-                              </button>
-                            )}
-                            {reserva.solicitudId && <Link to="/mis-solicitudes">Ver solicitud</Link>}
-                            {!permiteSolicitar && !permiteCancelar && !reserva.solicitudId && <span className="mis-sin-accion">—</span>}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr><td colSpan="5" className="mis-vacio">No tienes reservas para mostrar.</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {mensaje && <p className="mis-mensaje">{mensaje}</p>}
+            <div className="mis-tabla-contenedor">
+              <table className="mis-tabla">
+                <thead>
+                  <tr><th>Equipo</th><th>Rango</th><th>Estado</th><th>Lista de espera</th><th>Acciones</th></tr>
+                </thead>
+                <tbody>
+                  {filtradas.map((reserva) => (
+                    <tr key={reserva.id}>
+                      <td>{reserva.equipo}</td>
+                      <td className="codigo-mono">{reserva.inicio} → {reserva.fin}</td>
+                      <td>
+                        <span className={"mis-estado mis-" + (reserva.estado === "confirmada" ? "confirmada" : reserva.estado === "lista_espera" ? "en-espera" : "cancelada")}>
+                          {reserva.estado === "lista_espera" ? "En espera" : reserva.estado}
+                        </span>
+                      </td>
+                      <td>{puestoCola(reserva)}</td>
+                      <td>
+                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                          {reserva.estado === "confirmada" && (
+                            <button type="button" className="btn btn-primario" style={{ minHeight: "34px", padding: "0 12px", fontSize: "0.85rem" }} onClick={() => navigate("/solicitar/" + reserva.equipoId, { state: { reserva } })}>
+                              Solicitar préstamo
+                            </button>
+                          )}
+                          {["confirmada", "lista_espera"].includes(reserva.estado) && (
+                            <button type="button" className="mis-cancelar" onClick={() => setReservaSeleccionada(reserva)}>
+                              Cancelar reserva
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
 
         {reservaSeleccionada && (
           <ModalCancelacion
             reserva={reservaSeleccionada}
             cerrar={() => setReservaSeleccionada(null)}
-            confirmar={confirmarCancelacion}
+            confirmar={() => {
+              acciones.cancelarReserva(reservaSeleccionada.id);
+              setReservaSeleccionada(null);
+            }}
           />
         )}
       </div>

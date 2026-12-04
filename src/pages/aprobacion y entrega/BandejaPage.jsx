@@ -2,8 +2,8 @@ import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAlmacen } from "../../context/AlmacenContext";
 import { EstadoVacio } from "../../shared/ui";
-
-export const SOLICITUDES = [];
+import ModalAprobarSolicitud from "./ModalAprobarSolicitud";
+import ModalRechazarSolicitud from "./ModalRechazarSolicitud";
 
 export default function BandejaPage() {
   const { solicitudes, usuarios, equipos, unidades, acciones } = useAlmacen();
@@ -45,11 +45,7 @@ export default function BandejaPage() {
       if (filtroCategoria !== "todas" && s.categoria !== filtroCategoria) return false;
       if (busqueda.trim()) {
         const q = busqueda.toLowerCase();
-        return (
-          s.solicitante.toLowerCase().includes(q) ||
-          s.equipo.toLowerCase().includes(q) ||
-          (s.curso || "").toLowerCase().includes(q)
-        );
+        return s.solicitante.toLowerCase().includes(q) || s.equipo.toLowerCase().includes(q) || (s.curso || "").toLowerCase().includes(q);
       }
       return true;
     });
@@ -98,9 +94,7 @@ export default function BandejaPage() {
         </div>
       )}
 
-      {errorAccion && (
-        <div className="aviso aviso--danger" role="alert">{errorAccion}</div>
-      )}
+      {errorAccion && <div className="aviso aviso--danger" role="alert">{errorAccion}</div>}
 
       <form className="filtros" onSubmit={(e) => e.preventDefault()}>
         <div className="campo">
@@ -123,25 +117,14 @@ export default function BandejaPage() {
         <div className="tabla-contenedor">
           <table className="tabla">
             <thead>
-              <tr>
-                <th>Solicitante</th>
-                <th>Equipo</th>
-                <th>Fechas</th>
-                <th>Motivo</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
+              <tr><th>Solicitante</th><th>Equipo</th><th>Fechas</th><th>Motivo</th><th>Estado</th><th>Acciones</th></tr>
             </thead>
             <tbody>
               {listaActiva.map((s) => (
                 <tr key={s.id} className={"tabla__fila" + (s.deuda ? " tabla__fila--deuda" : "")}>
                   <td>
                     <span className="tabla__principal">{s.solicitante}</span>
-                    {s.deuda > 0 ? (
-                      <span className="badge badge--deuda">Deuda S/ {s.deuda.toFixed(2)}</span>
-                    ) : (
-                      <span className="texto-auxiliar">{s.carrera}</span>
-                    )}
+                    {s.deuda > 0 ? <span className="badge badge--deuda">Deuda S/ {s.deuda.toFixed(2)}</span> : <span className="texto-auxiliar">{s.carrera}</span>}
                   </td>
                   <td>{s.equipo}</td>
                   <td className="codigo">{s.fechas}</td>
@@ -154,12 +137,8 @@ export default function BandejaPage() {
                         <button type="button" className="btn btn--destructive" onClick={() => setModal({ tipo: "rechazar", solicitud: s })}>Rechazar</button>
                       </>
                     )}
-                    {s.estado === "aprobada" && (
-                      <Link className="btn btn--secondary" to={"/encargado/entrega/" + s.id}>Registrar entrega</Link>
-                    )}
-                    {s.estado === "rechazada" && (
-                      <span className="texto-auxiliar">{s.motivoResolucion || "Rechazada"}</span>
-                    )}
+                    {s.estado === "aprobada" && <Link className="btn btn--secondary" to={"/encargado/entrega/" + s.id}>Registrar entrega</Link>}
+                    {s.estado === "rechazada" && <span className="texto-auxiliar">{s.motivoResolucion || "Rechazada"}</span>}
                   </td>
                 </tr>
               ))}
@@ -169,7 +148,7 @@ export default function BandejaPage() {
       )}
 
       {modal?.tipo === "aprobar" && (
-        <ModalAprobar
+        <ModalAprobarSolicitud
           solicitud={modal.solicitud}
           unidades={modal.disponibles}
           onCerrar={() => setModal(null)}
@@ -202,7 +181,7 @@ export default function BandejaPage() {
       )}
 
       {modal?.tipo === "rechazar" && (
-        <ModalRechazar
+        <ModalRechazarSolicitud
           onCerrar={() => setModal(null)}
           onConfirmar={(motivoTexto) => {
             acciones.rechazarSolicitud(modal.solicitud.id, motivoTexto);
@@ -211,67 +190,5 @@ export default function BandejaPage() {
         />
       )}
     </>
-  );
-}
-
-function ModalAprobar({ solicitud, unidades, onCerrar, onConfirmar }) {
-  const [unidad, setUnidad] = useState(unidades[0]?.codigo || "");
-  return (
-    <div className="modal" role="dialog" aria-modal="true">
-      <div className="modal__fondo" onClick={onCerrar} />
-      <div className="modal__caja">
-        <h2 className="modal__titulo">Aprobar solicitud</h2>
-        <p className="texto-auxiliar">{solicitud.equipo} · {solicitud.solicitante} · <span className="codigo">{solicitud.fechas}</span></p>
-        <form onSubmit={(e) => { e.preventDefault(); onConfirmar(unidad); }}>
-          <fieldset className="campo-grupo">
-            <legend className="campo__etiqueta">Asigna una unidad</legend>
-            {unidades.map((u) => (
-              <label className="opcion-unidad" key={u.codigo}>
-                <input type="radio" name="unidad" value={u.codigo} checked={unidad === u.codigo} onChange={() => setUnidad(u.codigo)} />
-                <span className="codigo">{u.codigo}</span>
-                <span className="texto-auxiliar">{u.ubicacion}</span>
-                <span className="badge badge--disponible">Disponible</span>
-              </label>
-            ))}
-          </fieldset>
-          <div className="modal__acciones">
-            <button type="button" className="btn btn--secondary" onClick={onCerrar}>Cancelar</button>
-            <button type="submit" className="btn btn--primary" disabled={!unidad}>Aprobar y asignar unidad</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-function ModalRechazar({ onCerrar, onConfirmar }) {
-  const [motivo, setMotivo] = useState("Sin unidades disponibles");
-  const [detalle, setDetalle] = useState("");
-  return (
-    <div className="modal" role="dialog" aria-modal="true">
-      <div className="modal__fondo" onClick={onCerrar} />
-      <div className="modal__caja">
-        <h2 className="modal__titulo">Rechazar solicitud</h2>
-        <form onSubmit={(e) => { e.preventDefault(); onConfirmar(motivo + (detalle ? ": " + detalle : "")); }}>
-          <div className="campo">
-            <label className="campo__etiqueta">Motivo</label>
-            <select className="campo__input" value={motivo} onChange={(e) => setMotivo(e.target.value)}>
-              <option>Sin unidades disponibles</option>
-              <option>Falta autorización del docente</option>
-              <option>Penalidad pendiente</option>
-              <option>Otro</option>
-            </select>
-          </div>
-          <div className="campo">
-            <label className="campo__etiqueta">Detalle</label>
-            <textarea className="campo__input" rows={4} value={detalle} onChange={(e) => setDetalle(e.target.value)} placeholder="Explica al estudiante el motivo..." />
-          </div>
-          <div className="modal__acciones">
-            <button type="button" className="btn btn--secondary" onClick={onCerrar}>Cancelar</button>
-            <button type="submit" className="btn btn--destructive">Rechazar solicitud</button>
-          </div>
-        </form>
-      </div>
-    </div>
   );
 }

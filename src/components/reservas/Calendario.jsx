@@ -1,32 +1,10 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { useUsuario } from "../cuenta y registro/context/UsuarioContext.jsx";
+import { useState, useMemo } from "react";
+import { Link, useParams, useNavigate } from "react-router-dom";
+import { useAlmacen } from "../../context/AlmacenContext";
 import ModalReserva from "./ModalReserva.jsx";
 import "../../styles/reservas/Calendario.css";
 
-const equipos = [
-  { id: 1, nombre: "Osciloscopio Tektronix TBS1052B", unidades: 5 },
-  { id: 2, nombre: "Cámara Canon EOS 90D", unidades: 4 },
-  { id: 3, nombre: "Kit de robótica Arduino Mega", unidades: 6 },
-  { id: 4, nombre: "Tableta gráfica Wacom Intuos", unidades: 3 },
-];
-
-const prestamos = [
-  { equipoId: 1, inicio: "2026-10-26", fin: "2026-10-29", unidades: 2 },
-  { equipoId: 2, inicio: "2026-10-27", fin: "2026-10-30", unidades: 1 },
-  { equipoId: 4, inicio: "2026-11-10", fin: "2026-11-12", unidades: 3 },
-];
-
 const diasSemana = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
-
-function leerReservas() {
-  try {
-    const datos = JSON.parse(localStorage.getItem("reservasH6") || "[]");
-    return Array.isArray(datos) ? datos : [];
-  } catch {
-    return [];
-  }
-}
 
 function fechaTexto(fecha) {
   const anio = fecha.getFullYear();
@@ -36,54 +14,67 @@ function fechaTexto(fecha) {
 }
 
 export default function Calendario() {
-  const { usuarioSesion } = useUsuario();
+  const { equipos, unidades, solicitudes, usuarioActual, acciones } = useAlmacen();
   const { equipoId: paramId } = useParams();
+  const navigate = useNavigate();
 
-  const correoEstudiante = usuarioSesion?.correo || "";
-  const nombreEstudiante = usuarioSesion ? (usuarioSesion.nombres + " " + usuarioSesion.apellidos).trim() : "";
-
+  const [equipoId, setEquipoId] = useState(() => (paramId && equipos.some((e) => e.id === paramId) ? paramId : equipos[0]?.id || "EQ-001"));
   const [fechaActual, setFechaActual] = useState(() => {
     const hoy = new Date();
     return new Date(hoy.getFullYear(), hoy.getMonth(), 1);
   });
-
-  const inicialId = Number(paramId?.replace("EQ-00", "")) || 1;
-  const [equipoId, setEquipoId] = useState(equipos.some((e) => e.id === inicialId) ? inicialId : 1);
   const [fechaInicio, setFechaInicio] = useState(null);
   const [fechaFin, setFechaFin] = useState(null);
   const [modalAbierto, setModalAbierto] = useState(false);
-  const [mensaje, setMensaje] = useState("");
-  const [reservas, setReservas] = useState(leerReservas);
+  const [mensaje, setMensaje] = useState(null);
 
-  const equipoSeleccionado = equipos.find((equipo) => equipo.id === Number(equipoId)) || equipos[0];
+  const equipoSeleccionado = equipos.find((e) => e.id === equipoId) || equipos[0];
+  const totalUnidades = useMemo(
+    () => unidades.filter((u) => u.equipoId === equipoSeleccionado?.id && u.estado !== "baja" && u.estado !== "mantenimiento").length,
+    [unidades, equipoSeleccionado]
+  );
+
   const mes = fechaActual.getMonth();
   const anio = fechaActual.getFullYear();
   const totalDias = new Date(anio, mes + 1, 0).getDate();
   const primerDia = (new Date(anio, mes, 1).getDay() + 6) % 7;
-
-  const casillas = [
-    ...Array(primerDia).fill(null),
-    ...Array.from({ length: totalDias }, (_, i) => i + 1),
-  ];
-
+  const casillas = [...Array(primerDia).fill(null), ...Array.from({ length: totalDias }, (_, i) => i + 1)];
   const nombreMes = fechaActual.toLocaleDateString("es-PE", { month: "long", year: "numeric" });
 
-  function cambiarMes(cantidad) {
-    setFechaActual(new Date(anio, mes + cantidad, 1));
-    setFechaInicio(null);
-    setFechaFin(null);
-    setMensaje("");
+  function obtenerOcupacion(fechaIso) {
+    const delEquipo = solicitudes.filter((s) => s.equipoId === equipoSeleccionado?.id);
+    const prestadas = delEquipo.filter(
+      (s) => (s.estado === "entregada" || s.estado === "aprobada") && fechaIso >= s.fechaInicio && fechaIso <= s.fechaFin
+    ).length;
+    const reservadas = delEquipo.filter(
+      (s) => s.tipo === "reserva" && s.estado === "confirmada" && fechaIso >= s.fechaInicio && fechaIso <= s.fechaFin
+    ).length;
+    return { prestadas, reservadas };
+  }
+
+  function calcularDisponibilidad(fechaIso) {
+    const { prestadas, reservadas } = obtenerOcupacion(fechaIso);
+    return Math.max(0, totalUnidades - prestadas - reservadas);
+  }
+
+  function disponibilidadRango(inicio, fin) {
+    let minimo = totalUnidades;
+    const fecha = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate());
+    while (fecha <= fin) {
+      minimo = Math.min(minimo, calcularDisponibilidad(fechaTexto(fecha)));
+      fecha.setDate(fecha.getDate() + 1);
+    }
+    return minimo;
   }
 
   function seleccionarDia(dia) {
     if (dia === null) return;
     const fecha = new Date(anio, mes, dia);
-    const hoy = fechaTexto(new Date());
-    if (fechaTexto(fecha) < hoy) {
-      setMensaje("No puedes seleccionar fechas anteriores a hoy.");
+    if (fechaTexto(fecha) < fechaTexto(new Date())) {
+      setMensaje({ tipo: "error", texto: "No puedes seleccionar fechas anteriores a hoy." });
       return;
     }
-    setMensaje("");
+    setMensaje(null);
     if (!fechaInicio || fechaFin || fecha < fechaInicio) {
       setFechaInicio(fecha);
       setFechaFin(null);
@@ -99,88 +90,61 @@ export default function Calendario() {
     return fecha >= fechaInicio && fecha <= fechaFin;
   }
 
-  const totalDiasSeleccionados =
-    fechaInicio && fechaFin
-      ? Math.round(
-          (Date.UTC(fechaFin.getFullYear(), fechaFin.getMonth(), fechaFin.getDate()) -
-            Date.UTC(fechaInicio.getFullYear(), fechaInicio.getMonth(), fechaInicio.getDate())) /
-            86400000
-        ) + 1
-      : 0;
-
-  function obtenerOcupacion(fecha) {
-    const reservadas = reservas.filter(
-      (r) => Number(r.equipoId) === Number(equipoId) && r.estado === "Confirmada" && fecha >= r.inicio && fecha <= r.fin
-    ).length;
-    const prestadas = prestamos
-      .filter((p) => p.equipoId === equipoId && fecha >= p.inicio && fecha <= p.fin)
-      .reduce((t, p) => t + p.unidades, 0);
-    return { reservadas, prestadas };
-  }
-
-  function calcularDisponibilidad(fecha) {
-    const { reservadas, prestadas } = obtenerOcupacion(fecha);
-    return Math.max(0, equipoSeleccionado.unidades - reservadas - prestadas);
-  }
-
-  function disponibilidadRango(inicio, fin) {
-    let minimo = equipoSeleccionado.unidades;
-    const fecha = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate());
-    while (fecha <= fin) {
-      minimo = Math.min(minimo, calcularDisponibilidad(fechaTexto(fecha)));
-      fecha.setDate(fecha.getDate() + 1);
-    }
-    return minimo;
-  }
-
   function confirmarReserva() {
-    if (!fechaInicio || !fechaFin) return;
-    if (!correoEstudiante || usuarioSesion?.rol !== "estudiante") {
-      setMensaje("Debes iniciar sesión como estudiante para reservar.");
+    if (!fechaInicio || !fechaFin || !equipoSeleccionado) return;
+    if (!usuarioActual || usuarioActual.rol !== "estudiante") {
+      setMensaje({ tipo: "error", texto: "Debes iniciar sesión como estudiante para reservar." });
       setModalAbierto(false);
       return;
     }
+
     const inicio = fechaTexto(fechaInicio);
     const fin = fechaTexto(fechaFin);
-    const actuales = leerReservas();
 
-    const existeReserva = actuales.some(
-      (r) =>
-        Number(r.equipoId) === Number(equipoId) &&
-        r.estudianteCorreo === correoEstudiante &&
-        ["Confirmada", "En espera"].includes(r.estado) &&
-        inicio <= r.fin &&
-        fin >= r.inicio
+    const solapamiento = solicitudes.find(
+      (s) =>
+        s.estudianteId === usuarioActual.id &&
+        s.equipoId === equipoSeleccionado.id &&
+        ["confirmada", "lista_espera", "enviada", "aprobada"].includes(s.estado) &&
+        inicio <= s.fechaFin &&
+        fin >= s.fechaInicio
     );
 
-    if (existeReserva) {
-      setMensaje("Ya tienes una reserva de este equipo en las fechas seleccionadas.");
+    if (solapamiento) {
+      setMensaje({ tipo: "error", texto: "Ya tienes una reserva o solicitud de este equipo del " + solapamiento.fechaInicio + " al " + solapamiento.fechaFin + "." });
       setModalAbierto(false);
       return;
     }
 
     const disponible = disponibilidadRango(fechaInicio, fechaFin) > 0;
-    const nuevasReservas = [
-      ...actuales,
-      {
-        id: Date.now(),
-        equipoId: Number(equipoId),
-        equipo: equipoSeleccionado.nombre,
-        estudiante: nombreEstudiante,
-        estudianteCorreo: correoEstudiante,
-        inicio,
-        fin,
-        estado: disponible ? "Confirmada" : "En espera",
-        solicitudId: null,
-      },
-    ];
-    setReservas(nuevasReservas);
-    localStorage.setItem("reservasH6", JSON.stringify(nuevasReservas));
-    setModalAbierto(false);
-    setFechaInicio(null);
-    setFechaFin(null);
-    setMensaje(disponible ? "Reserva confirmada correctamente." : "Sin unidades libres: tu reserva quedó en lista de espera.");
+    try {
+      acciones.crearSolicitudOReserva({
+        tipo: "reserva",
+        estado: disponible ? "confirmada" : "lista_espera",
+        estudianteId: usuarioActual.id,
+        equipoId: equipoSeleccionado.id,
+        fechaInicio: inicio,
+        fechaFin: fin,
+        curso: "Reserva anticipada",
+        motivo: "Reserva desde el calendario de ocupación",
+      });
+      setModalAbierto(false);
+      setFechaInicio(null);
+      setFechaFin(null);
+      setMensaje({
+        tipo: "ok",
+        texto: disponible ? "Reserva confirmada del " + inicio + " al " + fin + ". La verás en «Mis reservas»." : "Sin unidades libres: tu reserva quedó registrada en lista de espera.",
+      });
+    } catch (err) {
+      setModalAbierto(false);
+      setMensaje({ tipo: "error", texto: err.message });
+    }
   }
+
+  const totalDiasSeleccionados =
+    fechaInicio && fechaFin
+      ? Math.round((Date.UTC(fechaFin.getFullYear(), fechaFin.getMonth(), fechaFin.getDate()) - Date.UTC(fechaInicio.getFullYear(), fechaInicio.getMonth(), fechaInicio.getDate())) / 86400000) + 1
+      : 0;
 
   return (
     <div className="cal-page">
@@ -188,15 +152,15 @@ export default function Calendario() {
         <div className="cal-encabezado">
           <div>
             <h1>Calendario de ocupación</h1>
-            <p>{equipoSeleccionado.nombre} · {equipoSeleccionado.unidades} unidades</p>
+            <p>{equipoSeleccionado?.nombre} · {totalUnidades} unidades operativas</p>
           </div>
           <div className="cal-controles">
-            <select value={equipoId} onChange={(e) => { setEquipoId(Number(e.target.value)); setFechaInicio(null); setFechaFin(null); setMensaje(""); }}>
+            <select value={equipoSeleccionado?.id || ""} onChange={(e) => { setEquipoId(e.target.value); setFechaInicio(null); setFechaFin(null); setMensaje(null); }}>
               {equipos.map((eq) => <option key={eq.id} value={eq.id}>{eq.nombre}</option>)}
             </select>
-            <button type="button" onClick={() => cambiarMes(-1)}>‹</button>
+            <button type="button" onClick={() => setFechaActual(new Date(anio, mes - 1, 1))}>‹</button>
             <span className="cal-mes">{nombreMes}</span>
-            <button type="button" onClick={() => cambiarMes(1)}>›</button>
+            <button type="button" onClick={() => setFechaActual(new Date(anio, mes + 1, 1))}>›</button>
           </div>
         </div>
 
@@ -254,25 +218,31 @@ export default function Calendario() {
               <p>Selecciona un rango de fechas en el calendario.</p>
             )}
 
-            <button
-              type="button"
-              className="cal-boton-reservar"
-              disabled={!fechaInicio || !fechaFin}
-              onClick={() => { setReservas(leerReservas()); setModalAbierto(true); }}
-            >
+            <button type="button" className="cal-boton-reservar" disabled={!fechaInicio || !fechaFin} onClick={() => setModalAbierto(true)}>
               Reservar este rango
             </button>
-
-            {!correoEstudiante && <p><Link to="/login">Inicia sesión</Link> para reservar.</p>}
+            <button
+              type="button"
+              className="btn btn-secundario"
+              style={{ width: "100%", marginTop: "8px" }}
+              onClick={() => navigate("/solicitar/" + equipoSeleccionado?.id)}
+            >
+              Solicitar préstamo directo
+            </button>
+            {!usuarioActual && <p style={{ marginTop: "8px" }}><Link to="/login">Inicia sesión</Link> para reservar.</p>}
           </aside>
         </div>
 
-        {mensaje && <p className="cal-mensaje">{mensaje}</p>}
+        {mensaje && (
+          <p className="cal-mensaje" style={mensaje.tipo === "error" ? { backgroundColor: "var(--color-vencido-suave)", borderColor: "var(--color-vencido)", color: "var(--color-vencido)" } : undefined}>
+            {mensaje.texto}
+          </p>
+        )}
 
-        {modalAbierto && (
+        {modalAbierto && equipoSeleccionado && (
           <ModalReserva
-            equipo={equipoSeleccionado}
-            estudiante={nombreEstudiante}
+            equipo={{ nombre: equipoSeleccionado.nombre }}
+            estudiante={usuarioActual?.nombre || ""}
             fechaInicio={fechaInicio}
             fechaFin={fechaFin}
             cerrar={() => setModalAbierto(false)}

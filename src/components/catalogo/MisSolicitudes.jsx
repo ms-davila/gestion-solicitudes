@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAlmacen } from "../../context/AlmacenContext";
 import { EstadoVacio } from "../../shared/ui";
+import { DialogoConfirmacion } from "../../shared/ui/DialogoConfirmacion";
 import "../../styles/catalogo/missolicitudes.css";
 
 function formatear(ymd) {
@@ -11,11 +12,12 @@ function formatear(ymd) {
 }
 
 export default function MisSolicitudes() {
-  const { solicitudes, equipos, usuarioActual } = useAlmacen();
+  const { solicitudes, equipos, usuarioActual, acciones } = useAlmacen();
   const [filtroEstado, setFiltroEstado] = useState("todos");
   const [fechaInicio, setFechaInicio] = useState("");
   const [fechaFin, setFechaFin] = useState("");
   const [detalleModal, setDetalleModal] = useState(null);
+  const [solicitudARetirar, setSolicitudARetirar] = useState(null);
 
   const misSolicitudes = useMemo(() => {
     return solicitudes
@@ -59,7 +61,6 @@ export default function MisSolicitudes() {
                 <option value="rechazada">Rechazada</option>
               </select>
             </div>
-
             <input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} style={{ height: "40px", padding: "0 10px", border: "1px solid var(--border)", borderRadius: "4px" }} />
             <input type="date" value={fechaFin} onChange={(e) => setFechaFin(e.target.value)} style={{ height: "40px", padding: "0 10px", border: "1px solid var(--border)", borderRadius: "4px" }} />
           </div>
@@ -75,13 +76,7 @@ export default function MisSolicitudes() {
           <section className="tabla">
             <table>
               <thead>
-                <tr>
-                  <th>EQUIPO Y CURSO</th>
-                  <th>FECHAS</th>
-                  <th>UNIDAD ASIGNADA</th>
-                  <th>ESTADO</th>
-                  <th>ACCIÓN</th>
-                </tr>
+                <tr><th>EQUIPO Y CURSO</th><th>FECHAS</th><th>UNIDAD ASIGNADA</th><th>ESTADO</th><th>ACCIÓN</th></tr>
               </thead>
               <tbody>
                 {filtradas.map((sol) => (
@@ -90,27 +85,30 @@ export default function MisSolicitudes() {
                       <div className="equipo-title">{sol.nombreEquipo}</div>
                       <div className="equipo-sub">{sol.curso}</div>
                     </td>
-                    <td className="col-fecha">
-                      {formatear(sol.fechaInicio)} <span>→</span> {formatear(sol.fechaFin)}
-                    </td>
-                    <td className={sol.unidadCodigo ? "col-codigo" : "text-muted"}>
-                      {sol.unidadCodigo || "Pendiente de asignar"}
-                    </td>
+                    <td className="col-fecha">{formatear(sol.fechaInicio)} <span>→</span> {formatear(sol.fechaFin)}</td>
+                    <td className={sol.unidadCodigo ? "col-codigo" : "text-muted"}>{sol.unidadCodigo || "Pendiente de asignar"}</td>
+                    <td><span className={"badge badge-" + sol.estado}>{sol.estado}</span></td>
                     <td>
-                      <span className={"badge badge-" + sol.estado}>{sol.estado}</span>
-                    </td>
-                    <td>
-                      {sol.estado === "entregada" || sol.estado === "devuelta" ? (
-                        <Link to={"/constancia/" + sol.id} className="btn-action primary">Ver constancia</Link>
-                      ) : sol.estado === "rechazada" ? (
-                        <button type="button" onClick={() => setDetalleModal(sol)} className="btn-action danger" style={{ background: "none", border: "none", padding: 0 }}>
-                          Ver motivo
-                        </button>
-                      ) : (
-                        <button type="button" onClick={() => setDetalleModal(sol)} className="btn-action primary" style={{ background: "none", border: "none", padding: 0 }}>
-                          Ver detalle
-                        </button>
-                      )}
+                      <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+                        {sol.estado === "enviada" && (
+                          <button type="button" onClick={() => setSolicitudARetirar(sol)} className="btn-action danger" style={{ background: "none", border: "none", padding: 0 }}>
+                            Retirar solicitud
+                          </button>
+                        )}
+                        {(sol.estado === "entregada" || sol.estado === "devuelta") && (
+                          <Link to={"/constancia/" + sol.id} className="btn-action primary">Ver constancia</Link>
+                        )}
+                        {sol.estado === "rechazada" && (
+                          <button type="button" onClick={() => setDetalleModal(sol)} className="btn-action danger" style={{ background: "none", border: "none", padding: 0 }}>
+                            Ver motivo
+                          </button>
+                        )}
+                        {sol.estado === "aprobada" && (
+                          <button type="button" onClick={() => setDetalleModal(sol)} className="btn-action primary" style={{ background: "none", border: "none", padding: 0 }}>
+                            Ver detalle
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -123,18 +121,26 @@ export default function MisSolicitudes() {
           <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(18,33,31,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }} onClick={() => setDetalleModal(null)}>
             <div style={{ backgroundColor: "#fff", padding: "24px", borderRadius: "4px", maxWidth: "460px", width: "90%", boxShadow: "var(--sombra-modal)" }} onClick={(e) => e.stopPropagation()}>
               <h3 style={{ marginBottom: "12px" }}>{detalleModal.nombreEquipo}</h3>
-              <p style={{ fontSize: "0.9rem", marginBottom: "8px" }}><strong>Motivo de solicitud:</strong> {detalleModal.motivo}</p>
-              {detalleModal.motivoResolucion && (
-                <p style={{ fontSize: "0.9rem", color: detalleModal.estado === "rechazada" ? "var(--color-vencido)" : "inherit" }}>
-                  <strong>Resolución del almacén:</strong> {detalleModal.motivoResolucion}
-                </p>
-              )}
+              <p style={{ fontSize: "0.9rem", marginBottom: "8px" }}><strong>Motivo:</strong> {detalleModal.motivo}</p>
+              {detalleModal.motivoResolucion && <p style={{ fontSize: "0.9rem" }}><strong>Resolución:</strong> {detalleModal.motivoResolucion}</p>}
               <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "16px" }}>
                 <button type="button" className="btn btn-primario" onClick={() => setDetalleModal(null)}>Cerrar</button>
               </div>
             </div>
           </div>
         )}
+
+        <DialogoConfirmacion
+          abierto={Boolean(solicitudARetirar)}
+          titulo="Retirar solicitud"
+          mensaje={"¿Confirmas que deseas retirar tu solicitud para «" + (solicitudARetirar?.nombreEquipo || "") + "»?"}
+          textoConfirmar="Sí, retirar"
+          onCancelar={() => setSolicitudARetirar(null)}
+          onConfirmar={() => {
+            acciones.retirarSolicitud(solicitudARetirar.id);
+            setSolicitudARetirar(null);
+          }}
+        />
       </div>
     </div>
   );

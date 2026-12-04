@@ -19,10 +19,9 @@ const Login = () => {
     const [aviso, setAviso] = useState(null);        
     const [ingresando, setIngresando] = useState(false);
 
-    const handleSubmit = (e) => {
-        e.preventDefault();   
-
-        const usuario = login(correo.trim().toLowerCase(), clave, recordar);
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        const usuario = await login(correo.trim().toLowerCase(), clave, recordar);
 
         if (!usuario) {
             const quedan = intentos - 1;

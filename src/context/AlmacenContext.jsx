@@ -1,45 +1,20 @@
-// src/context/AlmacenContext.jsx
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
-import { inicializarSemillaSiVacio } from '../services/storageRepo';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { usuariosService } from '../services/usuariosService';
 import { equiposService } from '../services/equiposService';
 import { solicitudesService } from '../services/solicitudesService';
+import { reservasService } from '../services/reservasService';
 
 const AlmacenContext = createContext(null);
 
-export function AlmacenProvider({ children, seedInicial = {} }) {
+export function AlmacenProvider({ children }) {
   const [usuarioActual, setUsuarioActual] = useState(() => usuariosService.obtenerSesion());
   const [usuarios, setUsuarios] = useState([]);
   const [equipos, setEquipos] = useState([]);
   const [unidades, setUnidades] = useState([]);
   const [solicitudes, setSolicitudes] = useState([]);
+  const [cargando, setCargando] = useState(true);
   const [notificacion, setNotificacion] = useState(null);
   const [ultimaSincronizacion, setUltimaSincronizacion] = useState('');
-
-  const recargarTodo = () => {
-    setUsuarios(usuariosService.listar());
-    setEquipos(equiposService.listarEquipos());
-    setUnidades(equiposService.listarUnidades());
-    setSolicitudes(solicitudesService.listar());
-    setUltimaSincronizacion(new Date().toLocaleTimeString());
-  };
-
-  useEffect(() => {
-    if (!localStorage.getItem('seed_v2_10_equipos')) {
-      const preservar = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && (k.toLowerCase().includes('sesion') || k === 'reservasH6' || k === 'solicitudes_catalogo')) {
-          preservar[k] = localStorage.getItem(k);
-        }
-      }
-      localStorage.clear();
-      Object.entries(preservar).forEach(([k, v]) => localStorage.setItem(k, v));
-      localStorage.setItem('seed_v2_10_equipos', '1');
-    }
-    inicializarSemillaSiVacio(seedInicial);
-    recargarTodo();
-  }, []);
 
   const notificar = (mensaje, tipo = 'exito') => {
     setNotificacion({ mensaje, tipo, id: Date.now() });
@@ -48,29 +23,56 @@ export function AlmacenProvider({ children, seedInicial = {} }) {
     }, 4000);
   };
 
-  // Contadores dinámicos para el menú lateral y tablero (elimina números fijos de rutas.js)
+  const recargarTodo = useCallback(async () => {
+    const sesion = usuariosService.obtenerSesion();
+    const promesas = [
+      equiposService.listarEquipos(),
+      equiposService.listarUnidades(),
+      sesion ? solicitudesService.listar() : Promise.resolve([]),
+      sesion ? reservasService.listar() : Promise.resolve([]),
+      sesion?.rol === 'encargado' ? usuariosService.listar() : Promise.resolve([]),
+    ];
+
+    const [resEq, resUni, resSol, resRes, resUsr] = await Promise.allSettled(promesas);
+
+    if (resEq.status === 'fulfilled') setEquipos(resEq.value);
+    if (resUni.status === 'fulfilled') setUnidades(resUni.value);
+
+    const listaSol = resSol.status === 'fulfilled' ? resSol.value : [];
+    const listaRes = resRes.status === 'fulfilled' ? resRes.value : [];
+    setSolicitudes([...listaSol, ...listaRes]);
+
+    if (resUsr.status === 'fulfilled' && resUsr.value.length > 0) {
+      setUsuarios(resUsr.value);
+    }
+
+    setUltimaSincronizacion(new Date().toLocaleTimeString());
+    setCargando(false);
+  }, []);
+
+  useEffect(() => {
+    recargarTodo();
+  }, [recargarTodo]);
+
   const contadores = useMemo(() => {
     const hoy = new Date().toISOString().split('T')[0];
     const vigentes = solicitudes.filter((s) => s.estado === 'entregada');
-    const vencidos = vigentes.filter((s) => s.fechaFin < hoy);
-    const vencenHoy = vigentes.filter((s) => s.fechaFin === hoy);
-
     return {
       pendientes: solicitudes.filter((s) => s.estado === 'enviada').length,
       vigentes: vigentes.length,
-      vencidos: vencidos.length,
-      vencenHoy: vencenHoy.length,
+      vencidos: vigentes.filter((s) => s.fechaFin < hoy).length,
+      vencenHoy: vigentes.filter((s) => s.fechaFin === hoy).length,
       listaEspera: solicitudes.filter((s) => s.estado === 'lista_espera').length,
       disponibles: unidades.filter((u) => u.estado === 'disponible').length,
       mantenimiento: unidades.filter((u) => u.estado === 'mantenimiento').length,
     };
   }, [solicitudes, unidades]);
 
-  // Operaciones con reglas de negocio + notificación automática
   const acciones = {
-    login: (correo, clave) => {
-      const user = usuariosService.autenticar(correo, clave);
+    login: async (correo, clave) => {
+      const user = await usuariosService.autenticar(correo, clave);
       setUsuarioActual(user);
+      await recargarTodo();
       notificar(`Bienvenido, ${user.nombre}`);
       return user;
     },
@@ -78,32 +80,79 @@ export function AlmacenProvider({ children, seedInicial = {} }) {
     logout: () => {
       usuariosService.cerrarSesion();
       setUsuarioActual(null);
+      setSolicitudes([]);
+      setUsuarios([]);
       notificar('Sesión cerrada correctamente.', 'info');
     },
 
-    registrarEstudiante: (datos) => {
-      const creado = usuariosService.registrarEstudiante(datos);
-      recargarTodo();
+    registrarEstudiante: async (datos) => {
+      const creado = await usuariosService.registrarEstudiante(datos);
       notificar('Cuenta de estudiante creada. Ya puedes iniciar sesión.');
       return creado;
     },
 
-    registrarEncargado: (datos) => {
-      const creado = usuariosService.registrarEncargado(datos);
-      recargarTodo();
+    registrarEncargado: async (datos) => {
+      const creado = await usuariosService.registrarEncargado(datos);
       notificar('Cuenta de encargado registrada.');
       return creado;
     },
 
-    crearSolicitudOReserva: (datos) => {
-      const estudiante = usuarios.find((u) => u.id === datos.estudianteId);
-      if (estudiante && estudiante.deuda > 0) {
-        throw new Error(`Operación bloqueada: tienes una deuda pendiente de S/ ${estudiante.deuda.toFixed(2)}.`);
+    crearEquipo: async (datos) => {
+      const creado = await equiposService.crearEquipo(datos);
+      await recargarTodo();
+      notificar(`Equipo "${creado.nombre || datos.nombre}" registrado.`);
+      return creado;
+    },
+
+    actualizarEquipo: async (id, cambios) => {
+      await equiposService.actualizarEquipo(id, cambios);
+      await recargarTodo();
+      notificar('Cambios del equipo guardados.');
+    },
+
+    eliminarEquipo: async (id) => {
+      await equiposService.eliminarEquipo(id);
+      await recargarTodo();
+      notificar('Equipo eliminado del inventario.', 'advertencia');
+    },
+
+    crearUnidad: async (equipoId, { codigo, ubicacion }) => {
+      const nueva = await equiposService.crearUnidad({
+        codigo: codigo.trim().toUpperCase(),
+        equipoId,
+        ubicacion: ubicacion.trim(),
+      });
+      await recargarTodo();
+      notificar(`Unidad ${nueva.codigo} agregada.`);
+      return nueva;
+    },
+
+    cambiarEstadoUnidad: async (codigo, estado, motivo) => {
+      await equiposService.cambiarEstadoUnidad(codigo, estado, motivo);
+      await recargarTodo();
+      notificar(`Unidad ${codigo} actualizada a "${estado}".`);
+    },
+
+    crearSolicitudOReserva: async (datos) => {
+      let res;
+      if (datos.tipo === 'reserva') {
+        res = await reservasService.crear({
+          equipoId: datos.equipoId,
+          inicio: datos.fechaInicio,
+          fin: datos.fechaFin,
+        });
+      } else {
+        res = await solicitudesService.crear({
+          equipoId: datos.equipoId,
+          fechaInicio: datos.fechaInicio,
+          fechaFin: datos.fechaFin,
+          curso: datos.curso,
+          motivo: datos.motivo,
+        });
       }
-      const res = solicitudesService.crear(datos);
-      recargarTodo();
+      await recargarTodo();
       notificar(
-        datos.estado === 'lista_espera'
+        res.estado === 'lista_espera'
           ? 'Te has unido a la lista de espera.'
           : datos.tipo === 'reserva'
           ? 'Reserva registrada correctamente.'
@@ -112,74 +161,66 @@ export function AlmacenProvider({ children, seedInicial = {} }) {
       return res;
     },
 
-    aprobarSolicitud: (id, unidadCodigo, motivo) => {
-      const sol = solicitudes.find((s) => s.id === id);
-      const est = usuarios.find((u) => u.id === sol?.estudianteId);
-      if (est && est.deuda > 0) {
-        throw new Error(`No se puede aprobar: el estudiante tiene deuda pendiente de S/ ${est.deuda.toFixed(2)}.`);
-      }
-      const res = solicitudesService.aprobar(id, unidadCodigo, motivo);
-      recargarTodo();
+    retirarSolicitud: async (id) => {
+      await solicitudesService.retirar(id);
+      await recargarTodo();
+      notificar('Solicitud retirada.', 'info');
+    },
+
+    cancelarReserva: async (id) => {
+      await reservasService.cancelar(id);
+      await recargarTodo();
+      notificar('Reserva cancelada.', 'info');
+    },
+
+    aprobarSolicitud: async (id, unidadCodigo, motivo) => {
+      const res = await solicitudesService.aprobar(id, unidadCodigo, motivo);
+      await recargarTodo();
       notificar(`Solicitud aprobada. Unidad asignada: ${unidadCodigo}`);
       return res;
     },
 
-    rechazarSolicitud: (id, motivo) => {
-      const res = solicitudesService.rechazar(id, motivo);
-      recargarTodo();
+    rechazarSolicitud: async (id, motivo) => {
+      const res = await solicitudesService.rechazar(id, motivo);
+      await recargarTodo();
       notificar('Solicitud rechazada.', 'advertencia');
       return res;
     },
 
-    entregarEquipo: (id, payload) => {
-      const res = solicitudesService.registrarEntrega(id, payload);
-      equiposService.cambiarEstadoUnidad(res.unidadCodigo, 'prestada', `Préstamo ${res.codigoPrestamo}`);
-      recargarTodo();
+    entregarEquipo: async (id, payload) => {
+      const res = await solicitudesService.registrarEntrega(id, payload);
+      await recargarTodo();
       notificar(`Entrega registrada con código ${res.codigoPrestamo}`);
       return res;
     },
 
-    devolverEquipo: (id, payload) => {
-      const equipo = equipos.find((e) => e.id === payload.equipoId);
-      const res = solicitudesService.registrarDevolucion(id, {
-        ...payload,
-        penalidadDia: equipo?.condiciones?.penalidadDia || 10,
-      });
-
-      const nuevoEstadoUnidad =
-        payload.estadoRetorno === 'danado' || payload.estadoRetorno === 'faltante'
-          ? 'mantenimiento'
-          : 'disponible';
-
-      equiposService.cambiarEstadoUnidad(
-        res.unidadCodigo,
-        nuevoEstadoUnidad,
-        payload.observaciones || `Retorno de ${res.codigoPrestamo}`
-      );
-
-      if (res.devolucion.penalidad > 0) {
-        const est = usuarios.find((u) => u.id === res.estudianteId);
-        if (est) {
-          usuariosService.actualizarUsuario(est.id, {
-            deuda: (est.deuda || 0) + res.devolucion.penalidad,
-          });
-        }
-      }
-
-      recargarTodo();
-      notificar(
-        res.devolucion.penalidad > 0
-          ? `Devolución registrada con penalidad de S/ ${res.devolucion.penalidad.toFixed(2)}.`
-          : 'Devolución registrada sin novedades.'
-      );
+    devolverEquipo: async (id, payload) => {
+      const res = await solicitudesService.registrarDevolucion(id, payload);
+      await recargarTodo();
+      notificar('Devolución registrada correctamente.');
       return res;
     },
 
-    renovarPrestamo: (id, nuevaFechaFin) => {
-      const res = solicitudesService.renovar(id, nuevaFechaFin);
-      recargarTodo();
+    renovarPrestamo: async (id, nuevaFechaFin) => {
+      const res = await solicitudesService.renovar(id, nuevaFechaFin);
+      await recargarTodo();
       notificar('Préstamo renovado exitosamente.');
       return res;
+    },
+
+    registrarPago: async (usuarioId) => {
+      await usuariosService.actualizarUsuario(usuarioId, { deuda: 0 });
+      await recargarTodo();
+      notificar('Pago registrado. Deuda saldada.');
+    },
+
+    toggleBloqueoUsuario: async (usuarioId, bloquear, motivo = '') => {
+      await usuariosService.actualizarUsuario(usuarioId, {
+        estado: bloquear ? 'bloqueado' : 'activo',
+        motivoBloqueo: bloquear ? motivo : '',
+      });
+      await recargarTodo();
+      notificar(bloquear ? 'Cuenta bloqueada.' : 'Cuenta habilitada.', bloquear ? 'advertencia' : 'exito');
     },
 
     recargarTodo,
@@ -195,12 +236,12 @@ export function AlmacenProvider({ children, seedInicial = {} }) {
         unidades,
         solicitudes,
         contadores,
+        cargando,
         ultimaSincronizacion,
         acciones,
       }}
     >
       {children}
-      {/* Banner global de notificaciones tras operaciones de escritura */}
       {notificacion && (
         <div
           role="status"

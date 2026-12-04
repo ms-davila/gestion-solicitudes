@@ -1,26 +1,33 @@
 import { useState, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAlmacen } from "../../context/AlmacenContext";
-import { Badge, EstadoVacio } from "../../shared/ui";
+import { Badge, EstadoVacio, Modal, Campo } from "../../shared/ui";
+import { DialogoConfirmacion } from "../../shared/ui/DialogoConfirmacion";
 import "../../styles/devoluciones/Devoluciones.css";
 import "../../styles/devoluciones/Usuarios.css";
 
 export default function UsuariosPage() {
   const { id } = useParams();
-  const { usuarios, solicitudes, equipos } = useAlmacen();
+  const { usuarios, solicitudes, equipos, acciones } = useAlmacen();
   const [busqueda, setBusqueda] = useState("");
   const [filtroEstado, setFiltroEstado] = useState("todos");
+  const [filtroCarrera, setFiltroCarrera] = useState("todas");
+
+  const [confirmarPago, setConfirmarPago] = useState(null);
+  const [modalBloqueo, setModalBloqueo] = useState(null);
+  const [motivoBloqueo, setMotivoBloqueo] = useState("");
 
   const estudiantes = useMemo(() => {
     return usuarios
       .filter((u) => u.rol === "estudiante")
-      .map((u) => {
-        const prestamos = solicitudes.filter((s) => s.estudianteId === u.id);
-        return { ...u, totalPrestamos: prestamos.length };
-      });
+      .map((u) => ({
+        ...u,
+        totalPrestamos: solicitudes.filter((s) => s.estudianteId === u.id).length,
+      }));
   }, [usuarios, solicitudes]);
 
-  // Si hay :id en la ruta, mostramos la ficha 5.4 del estudiante
+  const carreras = useMemo(() => [...new Set(estudiantes.map((e) => e.carrera).filter(Boolean))], [estudiantes]);
+
   if (id) {
     const est = estudiantes.find((u) => u.id === id) || estudiantes[0];
     if (!est) return <EstadoVacio titulo="Estudiante no encontrado" />;
@@ -29,9 +36,7 @@ export default function UsuariosPage() {
     return (
       <div className="pagina-devoluciones">
         <div className="contenido">
-          <p className="ruta">
-            <Link to="/encargado/usuarios">Usuarios</Link> / Estudiantes / {est.nombre}
-          </p>
+          <p className="ruta"><Link to="/encargado/usuarios">Usuarios</Link> / Estudiantes / {est.nombre}</p>
 
           <div className="fila-encabezado">
             <div>
@@ -40,18 +45,46 @@ export default function UsuariosPage() {
                 {est.carrera} · {est.ciclo}.º ciclo · código <span className="codigo">{est.codigo}</span> · <span className="codigo">{est.correo}</span>
               </p>
             </div>
+
+            <div className="botones-encabezado">
+              {Number(est.deuda) > 0 && (
+                <button type="button" className="btn btn-secundario" onClick={() => setConfirmarPago(est)}>
+                  Registrar pago
+                </button>
+              )}
+              <button
+                type="button"
+                className={"btn " + (est.estado === "bloqueado" ? "btn-primario" : "btn-peligro")}
+                onClick={() => {
+                  if (est.estado === "bloqueado") {
+                    acciones.toggleBloqueoUsuario(est.id, false);
+                  } else {
+                    setMotivoBloqueo("");
+                    setModalBloqueo(est);
+                  }
+                }}
+              >
+                {est.estado === "bloqueado" ? "Desbloquear cuenta" : "Bloquear cuenta"}
+              </button>
+            </div>
           </div>
 
           {Number(est.deuda) > 0 && (
             <div className="alerta alerta-roja alerta-borde aviso-deuda">
-              <strong>Aviso de deuda pendiente.</strong> <span className="codigo">S/ {Number(est.deuda).toFixed(2)}</span>. {est.motivoBloqueo || "El estudiante no puede solicitar equipos hasta regularizar."}
+              <strong>Aviso de deuda pendiente.</strong> <span className="codigo">S/ {Number(est.deuda).toFixed(2)}</span>.{" "}
+              {est.motivoBloqueo || "El estudiante no puede solicitar equipos hasta regularizar."}
             </div>
           )}
 
           <div className="tarjetas-resumen">
             <div className="resumen"><span className="etiqueta-campo">PRÉSTAMOS</span><span className="resumen-numero codigo">{historial.length}</span></div>
             <div className="resumen"><span className="etiqueta-campo">PENALIDADES</span><span className="resumen-numero numero-ambar codigo">S/ {Number(est.deuda || 0).toFixed(2)}</span></div>
-            <div className="resumen"><span className="etiqueta-campo">ESTADO</span><Badge variante={est.estado === "bloqueado" || est.deuda > 0 ? "vencido" : "disponible"}>{est.estado === "bloqueado" ? "Bloqueado" : est.deuda > 0 ? "Con deuda" : "Habilitado"}</Badge></div>
+            <div className="resumen">
+              <span className="etiqueta-campo">ESTADO</span>
+              <Badge variante={est.estado === "bloqueado" || est.deuda > 0 ? "vencido" : "disponible"}>
+                {est.estado === "bloqueado" ? "Bloqueado" : est.deuda > 0 ? "Con deuda" : "Habilitado"}
+              </Badge>
+            </div>
           </div>
 
           <div className="contenedor-tabla">
@@ -79,13 +112,46 @@ export default function UsuariosPage() {
               </tbody>
             </table>
           </div>
+
+          <DialogoConfirmacion
+            abierto={Boolean(confirmarPago)}
+            titulo="Registrar pago de penalidad"
+            mensaje={"¿Confirmas que " + (confirmarPago?.nombre || "") + " canceló S/ " + Number(confirmarPago?.deuda || 0).toFixed(2) + " en Tesorería?"}
+            textoConfirmar="Registrar pago"
+            esDestructivo={false}
+            onCancelar={() => setConfirmarPago(null)}
+            onConfirmar={() => acciones.registrarPago(confirmarPago.id)}
+          />
+
+          <Modal abierto={Boolean(modalBloqueo)} titulo={"Bloquear cuenta · " + (modalBloqueo?.nombre || "")} onCerrar={() => setModalBloqueo(null)}>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              acciones.toggleBloqueoUsuario(modalBloqueo.id, true, motivoBloqueo || "Bloqueo administrativo");
+              setModalBloqueo(null);
+            }}>
+              <Campo label="Motivo del bloqueo" obligatorio>
+                <textarea
+                  rows={3}
+                  required
+                  style={{ width: "100%", padding: "8px 12px", border: "1px solid var(--color-borde)", borderRadius: "var(--radio)" }}
+                  value={motivoBloqueo}
+                  onChange={(e) => setMotivoBloqueo(e.target.value)}
+                  placeholder="Indica la razón por la que se bloquea al estudiante..."
+                />
+              </Campo>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+                <button type="button" className="btn btn-secundario" onClick={() => setModalBloqueo(null)}>Cancelar</button>
+                <button type="submit" className="btn btn-peligro">Bloquear cuenta</button>
+              </div>
+            </form>
+          </Modal>
         </div>
       </div>
     );
   }
 
-  // Vista 7.3: Gestión de usuarios (listado general)
   const filtrados = estudiantes.filter((u) => {
+    if (filtroCarrera !== "todas" && u.carrera !== filtroCarrera) return false;
     if (filtroEstado === "deuda" && !(Number(u.deuda) > 0)) return false;
     if (filtroEstado === "bloqueado" && u.estado !== "bloqueado") return false;
     if (filtroEstado === "activo" && (u.estado === "bloqueado" || Number(u.deuda) > 0)) return false;
@@ -96,17 +162,20 @@ export default function UsuariosPage() {
     return true;
   });
 
-  const conDeuda = estudiantes.filter((u) => Number(u.deuda) > 0).length;
-  const bloqueados = estudiantes.filter((u) => u.estado === "bloqueado").length;
-
   return (
     <div className="pagina-devoluciones">
       <div className="contenido">
         <h1 className="titulo-pantalla">Gestión de usuarios</h1>
-        <p className="texto-ayuda">{estudiantes.length} estudiantes · {conDeuda} con deuda · {bloqueados} bloqueados</p>
+        <p className="texto-ayuda">
+          {estudiantes.length} estudiantes · {estudiantes.filter((u) => Number(u.deuda) > 0).length} con deuda · {estudiantes.filter((u) => u.estado === "bloqueado").length} bloqueados
+        </p>
 
         <div style={{ display: "flex", gap: "12px", marginBottom: "16px", flexWrap: "wrap" }}>
-          <select className="campo" style={{ width: "220px" }} value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
+          <select className="campo" style={{ width: "220px" }} value={filtroCarrera} onChange={(e) => setFiltroCarrera(e.target.value)}>
+            <option value="todas">Carrera: todas</option>
+            {carreras.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <select className="campo" style={{ width: "200px" }} value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
             <option value="todos">Estado: todos</option>
             <option value="activo">Habilitados</option>
             <option value="deuda">Con deuda</option>

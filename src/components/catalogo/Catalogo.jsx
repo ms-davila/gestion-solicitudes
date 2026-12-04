@@ -2,6 +2,8 @@ import { useState, useMemo, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAlmacen } from "../../context/AlmacenContext";
 import { EstadoVacio } from "../../shared/ui";
+import TarjetaEquipo from "./TarjetaEquipo";
+import FiltrosCatalogo from "./FiltrosCatalogo";
 import "../../styles/catalogo/catalogo.css";
 
 const CATEGORIAS_DEFINIDAS = [
@@ -39,13 +41,7 @@ export default function Catalogo() {
   const [draftDurac, setDraftDurac] = useState("99");
   const [orden, setOrden] = useState("disponibles");
 
-  const [filtrosAplicados, setFiltrosAplicados] = useState({
-    categorias: [],
-    dispo: "todos",
-    durac: "99",
-    activo: false
-  });
-
+  const [filtrosAplicados, setFiltrosAplicados] = useState({ categorias: [], dispo: "todos", durac: "99", activo: false });
   const [busqueda, setBusqueda] = useState(() => searchParams.get("q") || "");
   const [paginaActual, setPaginaActual] = useState(1);
 
@@ -58,11 +54,10 @@ export default function Catalogo() {
     return equipos
       .map((eq) => {
         const susUnidades = unidades.filter((u) => u.equipoId === eq.id && u.estado !== "baja");
-        const disponibles = susUnidades.filter((u) => u.estado === "disponible").length;
         return {
           ...eq,
           foto: (eq.imagenUrl || "").replace(/^\/public/, ""),
-          disponible: disponibles,
+          disponible: susUnidades.filter((u) => u.estado === "disponible").length,
           existente: susUnidades.length,
           diasMaximos: eq.condiciones?.diasMaximos || 7,
           codigosUnidades: susUnidades.map((u) => u.codigo)
@@ -74,30 +69,10 @@ export default function Catalogo() {
   const conteoPorCategoria = useMemo(() => {
     const conteos = {};
     CATEGORIAS_DEFINIDAS.forEach((cat) => {
-      conteos[cat.valor] = productosAlmacen.filter((prod) =>
-        coincideCategoria(prod.categoria, cat.valor)
-      ).length;
+      conteos[cat.valor] = productosAlmacen.filter((prod) => coincideCategoria(prod.categoria, cat.valor)).length;
     });
     return conteos;
   }, [productosAlmacen]);
-
-  const handleToggleCategoria = (valor) => {
-    setDraftCategorias((prev) =>
-      prev.includes(valor) ? prev.filter((item) => item !== valor) : [...prev, valor]
-    );
-  };
-
-  const handleAplicarFiltros = (e) => {
-    if (e) e.preventDefault();
-    setTabCategoria("todas");
-    setFiltrosAplicados({
-      categorias: [...draftCategorias],
-      dispo: draftDispo,
-      durac: draftDurac,
-      activo: true
-    });
-    setPaginaActual(1);
-  };
 
   const handleLimpiarTodo = () => {
     setTabCategoria("todas");
@@ -106,18 +81,6 @@ export default function Catalogo() {
     setDraftDurac("99");
     setFiltrosAplicados({ categorias: [], dispo: "todos", durac: "99", activo: false });
     setBusqueda("");
-    setPaginaActual(1);
-  };
-
-  const seleccionarTabRapido = (valor) => {
-    setTabCategoria(valor);
-    if (valor === "todas") {
-      setDraftCategorias([]);
-      setFiltrosAplicados((prev) => ({ ...prev, categorias: [] }));
-    } else {
-      setDraftCategorias([valor]);
-      setFiltrosAplicados((prev) => ({ ...prev, categorias: [valor], activo: true }));
-    }
     setPaginaActual(1);
   };
 
@@ -141,10 +104,7 @@ export default function Catalogo() {
           if (!ok) return false;
         }
         if (filtrosAplicados.dispo === "UniLibres" && prod.disponible <= 0) return false;
-        if (filtrosAplicados.durac !== "99") {
-          const max = Number(filtrosAplicados.durac);
-          if (prod.diasMaximos > max) return false;
-        }
+        if (filtrosAplicados.durac !== "99" && prod.diasMaximos > Number(filtrosAplicados.durac)) return false;
       }
       return true;
     });
@@ -161,7 +121,6 @@ export default function Catalogo() {
   const paginaValida = Math.min(Math.max(1, paginaActual), totalPaginas);
   const inicioIdx = (paginaValida - 1) * ITEMS_POR_PAGINA;
   const productosEnPagina = productosFiltrados.slice(inicioIdx, inicioIdx + ITEMS_POR_PAGINA);
-  const libresCount = productosFiltrados.filter((p) => p.disponible > 0).length;
 
   return (
     <div className="catalogo-page">
@@ -169,7 +128,7 @@ export default function Catalogo() {
         <div>
           <h1>Catálogo de equipos</h1>
           <p className="catalogo-subtitulo">
-            {libresCount} de {totalItems} equipos con unidades disponibles para préstamo · Almacén H-102
+            {productosFiltrados.filter((p) => p.disponible > 0).length} de {totalItems} equipos con unidades disponibles · Almacén H-102
           </p>
         </div>
 
@@ -180,10 +139,7 @@ export default function Catalogo() {
             style={{ width: "240px", cursor: "text", fontFamily: "var(--font-codigo)", fontSize: "0.84rem" }}
             placeholder="Filtrar por nombre o código..."
             value={busqueda}
-            onChange={(e) => {
-              setBusqueda(e.target.value);
-              setPaginaActual(1);
-            }}
+            onChange={(e) => { setBusqueda(e.target.value); setPaginaActual(1); }}
           />
           <select className="catalogo-select" value={orden} onChange={(e) => setOrden(e.target.value)}>
             <option value="disponibles">Ordenar: más disponibles</option>
@@ -193,12 +149,11 @@ export default function Catalogo() {
         </div>
       </div>
 
-      {/* Píldoras de acceso rápido */}
       <div className="catalogo-tabs" role="tablist" aria-label="Categorías rápidas">
         <button
           type="button"
           className={"catalogo-tab " + (tabCategoria === "todas" && filtrosAplicados.categorias.length === 0 ? "is-active" : "")}
-          onClick={() => seleccionarTabRapido("todas")}
+          onClick={() => { setTabCategoria("todas"); setDraftCategorias([]); setFiltrosAplicados((p) => ({ ...p, categorias: [] })); setPaginaActual(1); }}
         >
           <span>Todos</span>
           <span className="catalogo-tab-count">{productosAlmacen.length}</span>
@@ -209,7 +164,7 @@ export default function Catalogo() {
             key={cat.id}
             type="button"
             className={"catalogo-tab " + (tabCategoria === cat.valor ? "is-active" : "")}
-            onClick={() => seleccionarTabRapido(cat.valor)}
+            onClick={() => { setTabCategoria(cat.valor); setDraftCategorias([cat.valor]); setFiltrosAplicados((p) => ({ ...p, categorias: [cat.valor], activo: true })); setPaginaActual(1); }}
           >
             <span>{cat.label}</span>
             <span className="catalogo-tab-count">{conteoPorCategoria[cat.valor]}</span>
@@ -218,126 +173,25 @@ export default function Catalogo() {
       </div>
 
       <div className="catalogo-layout">
-        <aside className="catalogo-filtros">
-          <div className="catalogo-filtros-titulo">Filtros avanzados</div>
-
-          <div className="catalogo-filtro-grupo">
-            <span className="catalogo-filtro-etiqueta">CATEGORÍA</span>
-            {CATEGORIAS_DEFINIDAS.map((cat) => (
-              <label key={cat.id} className="catalogo-opcion" htmlFor={"cat-" + cat.id}>
-                <span className="catalogo-opcion-izq">
-                  <input
-                    type="checkbox"
-                    id={"cat-" + cat.id}
-                    checked={draftCategorias.includes(cat.valor)}
-                    onChange={() => handleToggleCategoria(cat.valor)}
-                  />
-                  <span>{cat.label}</span>
-                </span>
-                <span className="catalogo-opcion-num">{conteoPorCategoria[cat.valor] ?? 0}</span>
-              </label>
-            ))}
-          </div>
-
-          <div className="catalogo-filtro-grupo">
-            <span className="catalogo-filtro-etiqueta">DISPONIBILIDAD</span>
-            <label className="catalogo-opcion" htmlFor="dispo-libres">
-              <span className="catalogo-opcion-izq">
-                <input type="radio" id="dispo-libres" name="dispo" checked={draftDispo === "UniLibres"} onChange={() => setDraftDispo("UniLibres")} />
-                <span>Con unidades libres</span>
-              </span>
-            </label>
-            <label className="catalogo-opcion" htmlFor="dispo-todos">
-              <span className="catalogo-opcion-izq">
-                <input type="radio" id="dispo-todos" name="dispo" checked={draftDispo === "todos"} onChange={() => setDraftDispo("todos")} />
-                <span>Todos los equipos</span>
-              </span>
-            </label>
-          </div>
-
-          <div className="catalogo-filtro-grupo">
-            <span className="catalogo-filtro-etiqueta">DURACIÓN MÁXIMA</span>
-            <label className="catalogo-opcion" htmlFor="durac-7">
-              <span className="catalogo-opcion-izq">
-                <input type="radio" id="durac-7" name="durac" checked={draftDurac === "7"} onChange={() => setDraftDurac("7")} />
-                <span>Hasta 7 días</span>
-              </span>
-            </label>
-            <label className="catalogo-opcion" htmlFor="durac-15">
-              <span className="catalogo-opcion-izq">
-                <input type="radio" id="durac-15" name="durac" checked={draftDurac === "15"} onChange={() => setDraftDurac("15")} />
-                <span>Hasta 15 días</span>
-              </span>
-            </label>
-            <label className="catalogo-opcion" htmlFor="durac-99">
-              <span className="catalogo-opcion-izq">
-                <input type="radio" id="durac-99" name="durac" checked={draftDurac === "99"} onChange={() => setDraftDurac("99")} />
-                <span>Sin límite</span>
-              </span>
-            </label>
-          </div>
-
-          <div className="catalogo-filtros-acciones">
-            <button type="button" className="btn btn-primario" onClick={handleAplicarFiltros}>Aplicar filtros</button>
-            <button type="button" className="btn btn-secundario" onClick={handleLimpiarTodo}>Limpiar todo</button>
-          </div>
-        </aside>
+        <FiltrosCatalogo
+          categorias={CATEGORIAS_DEFINIDAS}
+          conteoPorCategoria={conteoPorCategoria}
+          draftCategorias={draftCategorias}
+          onToggleCategoria={(val) => setDraftCategorias((p) => (p.includes(val) ? p.filter((x) => x !== val) : [...p, val]))}
+          draftDispo={draftDispo}
+          onChangeDispo={setDraftDispo}
+          draftDurac={draftDurac}
+          onChangeDurac={setDraftDurac}
+          onAplicar={(e) => {
+            if (e) e.preventDefault();
+            setTabCategoria("todas");
+            setFiltrosAplicados({ categorias: [...draftCategorias], dispo: draftDispo, durac: draftDurac, activo: true });
+            setPaginaActual(1);
+          }}
+          onLimpiar={handleLimpiarTodo}
+        />
 
         <div>
-          {filtrosAplicados.activo && (
-            <div className="catalogo-chips">
-              {filtrosAplicados.categorias.map((catVal) => {
-                const catDef = CATEGORIAS_DEFINIDAS.find((c) => c.valor === catVal);
-                return (
-                  <span className="catalogo-chip" key={catVal}>
-                    <span>{catDef ? catDef.label : catVal}</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = filtrosAplicados.categorias.filter((c) => c !== catVal);
-                        setDraftCategorias(next);
-                        if (next.length === 0) setTabCategoria("todas");
-                        setFiltrosAplicados((prev) => ({ ...prev, categorias: next }));
-                      }}
-                    >
-                      &times;
-                    </button>
-                  </span>
-                );
-              })}
-
-              {filtrosAplicados.dispo === "UniLibres" && (
-                <span className="catalogo-chip">
-                  <span>Con unidades libres</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDraftDispo("todos");
-                      setFiltrosAplicados((prev) => ({ ...prev, dispo: "todos" }));
-                    }}
-                  >
-                    &times;
-                  </button>
-                </span>
-              )}
-
-              {filtrosAplicados.durac !== "99" && (
-                <span className="catalogo-chip">
-                  <span>Hasta {filtrosAplicados.durac} días</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDraftDurac("99");
-                      setFiltrosAplicados((prev) => ({ ...prev, durac: "99" }));
-                    }}
-                  >
-                    &times;
-                  </button>
-                </span>
-              )}
-            </div>
-          )}
-
           {totalItems === 0 ? (
             <EstadoVacio
               titulo="Ningún equipo coincide con estos filtros"
@@ -346,73 +200,22 @@ export default function Catalogo() {
             />
           ) : (
             <div className="catalogo-grid">
-              {productosEnPagina.map((prod) => {
-                const pct = prod.existente > 0 ? Math.round((prod.disponible / prod.existente) * 100) : 0;
-                const colorStock =
-                  prod.disponible === 0 ? "var(--danger)" : prod.disponible === 1 ? "var(--warning)" : "var(--success)";
-
-                return (
-                  <article
-                    key={prod.id}
-                    className="catalogo-card"
-                    onClick={() => navigate("/catalogo/" + prod.id)}
-                  >
-                    <div className="catalogo-card-media">
-                      {prod.foto ? <img src={prod.foto} alt={prod.nombre} /> : <span>foto 4:3</span>}
-                      <span className="catalogo-card-badge-float">{prod.categoria}</span>
-                      {prod.disponible === 1 && (
-                        <span className="catalogo-card-alerta-stock">Última unidad</span>
-                      )}
-                    </div>
-
-                    <div className="catalogo-card-body">
-                      <span className="catalogo-card-codigo">{prod.id} · Máx. {prod.diasMaximos} d</span>
-                      <h3 className="catalogo-card-titulo">{prod.nombre}</h3>
-                      <p className="catalogo-card-marca">{prod.marca} · {prod.modelo}</p>
-
-                      <div className="catalogo-card-barra-fondo" aria-hidden="true">
-                        <div
-                          className="catalogo-card-barra-relleno"
-                          style={{ width: pct + "%", backgroundColor: colorStock }}
-                        />
-                      </div>
-
-                      <div className="catalogo-card-footer">
-                        <span className="catalogo-card-stock" style={{ color: colorStock }}>
-                          {prod.disponible} / {prod.existente} libres
-                        </span>
-                        <span className="catalogo-card-cta">Ver ficha →</span>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+              {productosEnPagina.map((prod) => (
+                <TarjetaEquipo key={prod.id} prod={prod} onClick={() => navigate("/catalogo/" + prod.id)} />
+              ))}
             </div>
           )}
 
           <div className="catalogo-paginacion">
             <span className="catalogo-paginacion-texto">
-              {totalItems === 0
-                ? "Mostrando 0 de 0 equipos"
-                : "Mostrando " + (inicioIdx + 1) + " a " + Math.min(inicioIdx + ITEMS_POR_PAGINA, totalItems) + " de " + totalItems + " equipos"}
+              {totalItems === 0 ? "Mostrando 0 de 0 equipos" : "Mostrando " + (inicioIdx + 1) + " a " + Math.min(inicioIdx + ITEMS_POR_PAGINA, totalItems) + " de " + totalItems + " equipos"}
             </span>
             <div className="catalogo-paginacion-botones">
-              <button type="button" className="catalogo-pag-btn" disabled={paginaValida <= 1} onClick={() => setPaginaActual((p) => Math.max(1, p - 1))}>
-                ‹
-              </button>
+              <button type="button" className="catalogo-pag-btn" disabled={paginaValida <= 1} onClick={() => setPaginaActual((p) => Math.max(1, p - 1))}>‹</button>
               {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((num) => (
-                <button
-                  key={num}
-                  type="button"
-                  className={"catalogo-pag-btn " + (num === paginaValida ? "is-active" : "")}
-                  onClick={() => setPaginaActual(num)}
-                >
-                  {num}
-                </button>
+                <button key={num} type="button" className={"catalogo-pag-btn " + (num === paginaValida ? "is-active" : "")} onClick={() => setPaginaActual(num)}>{num}</button>
               ))}
-              <button type="button" className="catalogo-pag-btn" disabled={paginaValida >= totalPaginas} onClick={() => setPaginaActual((p) => Math.min(totalPaginas, p + 1))}>
-                ›
-              </button>
+              <button type="button" className="catalogo-pag-btn" disabled={paginaValida >= totalPaginas} onClick={() => setPaginaActual((p) => Math.min(totalPaginas, p + 1))}>›</button>
             </div>
           </div>
         </div>

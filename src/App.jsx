@@ -17,6 +17,8 @@ import Error403Page from './pages/cuenta y registro/Error403Page';
 import Error404Page from './pages/cuenta y registro/Error404Page';
 
 import InventarioPage from './pages/inventario/InventarioPage';
+import EquipoFormPage from './pages/inventario/EquipoFormPage';
+import DetalleInventarioPage from './pages/inventario/DetalleInventarioPage';
 import CatalogoPage from './pages/catalogo/CatalogoPage';
 import DetalleEquipoPage from './pages/catalogo/DetalleEquipoPage';
 import SolicitarProductoPage from './pages/catalogo/SolicitarProductoPage';
@@ -214,9 +216,9 @@ function RutasAplicacion() {
           <Route path="/encargado" element={<Navigate to="/encargado/solicitudes" replace />} />
           <Route path="/encargado/inventario" element={<InventarioPage />} />
           <Route path="/inventario" element={<InventarioPage />} />
-          <Route path="/encargado/inventario/nuevo" element={<VistaEnConstruccion titulo="Nuevo Equipo" />} />
-          <Route path="/encargado/inventario/:id/editar" element={<VistaEnConstruccion titulo="Editar Equipo" />} />
-          <Route path="/encargado/inventario/:id" element={<VistaEnConstruccion titulo="Detalle de Unidades y Condiciones" />} />
+          <Route path="/encargado/inventario/nuevo" element={<EquipoFormPage />} />
+          <Route path="/encargado/inventario/:id/editar" element={<EquipoFormPage />} />
+          <Route path="/encargado/inventario/:id" element={<DetalleInventarioPage />} />
           <Route path="/encargado/solicitudes" element={<div className="pagina"><BandejaPage /></div>} />
           <Route path="/bandeja" element={<div className="pagina"><BandejaPage /></div>} />
           <Route path="/encargado/entrega/:id" element={<div className="pagina"><EntregaPage /></div>} />

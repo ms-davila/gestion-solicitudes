@@ -1,74 +1,73 @@
-import { useState } from "react";
+import { useMemo } from "react";
+import { useAlmacen } from "../../context/AlmacenContext";
+import { EstadoVacio } from "../../shared/ui";
 import "../../styles/reservas/ListaEspera.css";
 
 export default function ListaEspera() {
-  const [reservas] = useState(() => {
-    try {
-      const guardadas = JSON.parse(localStorage.getItem("reservasH6") || "[]");
-      return Array.isArray(guardadas) ? guardadas : [];
-    } catch {
-      return [];
-    }
-  });
+  const { solicitudes, equipos, usuarios, unidades, acciones } = useAlmacen();
 
-  const listaEspera = reservas
-    .filter((r) => r.estado === "En espera")
-    .sort((a, b) => Number(a.id) - Number(b.id));
-
-  function formatearFecha(fecha) {
-    if (!fecha) return "—";
-    const [anio, mes, dia] = fecha.split("-");
-    return dia + "/" + mes + "/" + anio;
-  }
-
-  function calcularPosicion(reservaActual) {
-    return (
-      listaEspera.filter(
-        (r) =>
-          r.equipoId === reservaActual.equipoId &&
-          Number(r.id) < Number(reservaActual.id) &&
-          r.inicio <= reservaActual.fin &&
-          r.fin >= reservaActual.inicio
-      ).length + 1
-    );
-  }
+  const enEspera = useMemo(() => {
+    return solicitudes
+      .filter((s) => s.estado === "lista_espera")
+      .map((s) => {
+        const eq = equipos.find((e) => e.id === s.equipoId);
+        const est = usuarios.find((u) => u.id === s.estudianteId);
+        const libres = unidades.filter((u) => u.equipoId === s.equipoId && u.estado === "disponible");
+        return {
+          ...s,
+          equipoNombre: eq?.nombre || s.equipoId,
+          estudianteNombre: est?.nombre || s.estudianteId,
+          tieneDeuda: Number(est?.deuda || 0) > 0,
+          unidadLibre: libres[0]?.codigo || null,
+        };
+      });
+  }, [solicitudes, equipos, usuarios, unidades]);
 
   return (
     <div className="espera-page">
       <div className="espera-main">
         <div className="espera-encabezado">
           <div>
-            <h1>Lista de espera</h1>
-            <p>Consulta las solicitudes pendientes de disponibilidad.</p>
+            <h1>Lista de espera y reservas</h1>
+            <p>{enEspera.length} estudiantes en cola esperando disponibilidad</p>
           </div>
         </div>
 
-        <section className="espera-tarjeta">
-          <h2>Reservas en espera ({listaEspera.length})</h2>
-          <div className="espera-tabla-contenedor">
-            <table className="espera-tabla">
-              <thead>
-                <tr><th>Equipo</th><th>Estudiante</th><th>Fecha de inicio</th><th>Fecha de fin</th><th>Estado</th><th>Posición</th></tr>
-              </thead>
-              <tbody>
-                {listaEspera.length > 0 ? (
-                  listaEspera.map((reserva) => (
-                    <tr key={reserva.id}>
-                      <td>{reserva.equipo}</td>
-                      <td>{reserva.estudiante}</td>
-                      <td>{formatearFecha(reserva.inicio)}</td>
-                      <td>{formatearFecha(reserva.fin)}</td>
-                      <td><span className="espera-estado">En espera</span></td>
-                      <td><span className="espera-posicion">{calcularPosicion(reserva)}</span></td>
+        {enEspera.length === 0 ? (
+          <EstadoVacio titulo="No hay reservas en lista de espera" descripcion="Cuando un estudiante reserve un equipo sin unidades disponibles aparecerá aquí." />
+        ) : (
+          <section className="espera-tarjeta">
+            <div className="espera-tabla-contenedor">
+              <table className="espera-tabla">
+                <thead>
+                  <tr><th>#</th><th>Equipo</th><th>Estudiante</th><th>Fechas</th><th>Estado</th><th>Acción</th></tr>
+                </thead>
+                <tbody>
+                  {enEspera.map((r, idx) => (
+                    <tr key={r.id}>
+                      <td><span className="espera-posicion">{idx + 1}</span></td>
+                      <td>{r.equipoNombre}</td>
+                      <td>{r.estudianteNombre}</td>
+                      <td className="codigo-mono">{r.fechaInicio} → {r.fechaFin}</td>
+                      <td><span className="espera-estado">{r.tieneDeuda ? "Con deuda" : r.unidadLibre ? "Unidad libre" : "En pausa"}</span></td>
+                      <td>
+                        {r.unidadLibre && !r.tieneDeuda ? (
+                          <button type="button" className="btn btn-primario" style={{ minHeight: "34px", padding: "0 12px" }} onClick={() => acciones.aprobarSolicitud(r.id, r.unidadLibre, "Asignado desde lista de espera")}>
+                            Asignar ({r.unidadLibre})
+                          </button>
+                        ) : (
+                          <span style={{ color: "var(--color-texto-secundario)", fontSize: "0.85rem" }}>
+                            {r.tieneDeuda ? "Bloqueado por deuda" : "Sin unidades libres"}
+                          </span>
+                        )}
+                      </td>
                     </tr>
-                  ))
-                ) : (
-                  <tr><td colSpan={6} className="espera-vacio">No hay reservas en lista de espera.</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );
