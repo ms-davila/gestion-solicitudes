@@ -21,7 +21,7 @@ export default function MisSolicitudes() {
 
   const misSolicitudes = useMemo(() => {
     return solicitudes
-      .filter((s) => s.estudianteId === usuarioActual?.id && s.tipo !== "reserva")
+      .filter((s) => !s.esReservaTabla && String(s.estudianteId) === String(usuarioActual?.id))
       .map((s) => {
         const eq = equipos.find((e) => e.id === s.equipoId);
         return { ...s, nombreEquipo: eq ? eq.nombre : s.equipoId };

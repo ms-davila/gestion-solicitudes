@@ -7,8 +7,6 @@ import "../../styles/aprobacion y entrega/layout.css";
 import "../../styles/aprobacion y entrega/componentes.css";
 import "../../styles/aprobacion y entrega/historia4.css";
 
-export const GRUPOS = [];
-
 export default function VigentesPage() {
   const { solicitudes, usuarios, acciones } = useAlmacen();
   const [searchParams] = useSearchParams();

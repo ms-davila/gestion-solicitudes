@@ -22,16 +22,16 @@ export default function UsuariosPage() {
       .filter((u) => u.rol === "estudiante")
       .map((u) => ({
         ...u,
-        totalPrestamos: solicitudes.filter((s) => s.estudianteId === u.id).length,
+        totalPrestamos: solicitudes.filter((s) => String(s.estudianteId) === String(u.id)).length,
       }));
   }, [usuarios, solicitudes]);
 
   const carreras = useMemo(() => [...new Set(estudiantes.map((e) => e.carrera).filter(Boolean))], [estudiantes]);
 
   if (id) {
-    const est = estudiantes.find((u) => u.id === id) || estudiantes[0];
+    const est = estudiantes.find((u) => String(u.id) === String(id));
     if (!est) return <EstadoVacio titulo="Estudiante no encontrado" />;
-    const historial = solicitudes.filter((s) => s.estudianteId === est.id);
+    const historial = solicitudes.filter((s) => String(s.estudianteId) === String(est.id));
 
     return (
       <div className="pagina-devoluciones">
@@ -157,7 +157,7 @@ export default function UsuariosPage() {
     if (filtroEstado === "activo" && (u.estado === "bloqueado" || Number(u.deuda) > 0)) return false;
     if (busqueda.trim()) {
       const q = busqueda.toLowerCase();
-      return u.nombre.toLowerCase().includes(q) || u.codigo.includes(q) || u.correo.toLowerCase().includes(q);
+      return (u.nombre || "").toLowerCase().includes(q) || (u.codigo || "").toLowerCase().includes(q) || (u.correo || "").toLowerCase().includes(q);
     }
     return true;
   });

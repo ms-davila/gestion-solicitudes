@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useUsuario } from '../context/UsuarioContext.jsx';
 import { inicioPorRol } from '../../../rutas.js';
 import Campo from '../Campo/Campo.jsx';
@@ -9,6 +9,7 @@ const Login = () => {
 
     const { login } = useUsuario();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
 
     const [correo, setCorreo] = useState('');
     const [clave, setClave] = useState('');
@@ -44,7 +45,11 @@ const Login = () => {
         setErrores({});
         setIngresando(true);
         // estudiante -> /mi-cuenta · encargado -> /inventario
-        const destino = inicioPorRol(usuario.rol);
+        const nextParam = searchParams.get('next');
+        const destino =
+            nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')
+                ? nextParam
+                : inicioPorRol(usuario.rol);
 
         let espera = 800;
         if (usuario.deuda > 0) {

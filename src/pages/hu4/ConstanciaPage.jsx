@@ -7,13 +7,13 @@ export function ConstanciaPage() {
   const { id } = useParams();
   const { usuarioActual, solicitudes, equipos, usuarios } = useAlmacen();
 
-  const prestamo = solicitudes.find((s) => s.id === id || s.codigoPrestamo === id);
+  const prestamo = solicitudes.find((s) => String(s.id) === String(id) || s.codigoPrestamo === id);
   if (!prestamo || !prestamo.entrega) {
     return <Navigate to="/404" replace />;
   }
 
   // Control de propiedad: el estudiante solo puede ver sus propias constancias
-  if (usuarioActual.rol === 'estudiante' && prestamo.estudianteId !== usuarioActual.id) {
+  if (usuarioActual.rol === 'estudiante' && String(prestamo.estudianteId) !== String(usuarioActual.id)) {
     return <Navigate to="/403" replace />;
   }
 

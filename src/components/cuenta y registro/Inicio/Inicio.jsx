@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useMemo, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAlmacen } from '../../../context/AlmacenContext';
 import imgAlmacen from '../../../assets/Almacen.png';
 
@@ -7,6 +7,13 @@ export default function Inicio() {
   const [busqueda, setBusqueda] = useState('');
   const navigate = useNavigate();
   const { equipos, unidades } = useAlmacen();
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (!hash) return;
+    const el = document.getElementById(hash.slice(1));
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  }, [hash]);
 
   const destacados = useMemo(() => {
     return equipos.slice(0, 4).map((eq) => {
@@ -78,6 +85,7 @@ export default function Inicio() {
         </div>
 
         <div id="reglas" className="lista-pasos">
+          <span id="ayuda" style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }} />
           <article style={{ borderTop: '3px solid var(--primary)' }}>
             <p><span className="numero-paso codigo">01</span> <b>Solicita con anticipación</b></p>
             <p className="texto-ayuda" style={{ marginBottom: 0, marginTop: '6px' }}>

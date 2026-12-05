@@ -3,7 +3,6 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AlmacenProvider, useAlmacen } from './context/AlmacenContext';
 import { LayoutPublico, LayoutEstudiante, LayoutEncargado } from './shared/ui/Layouts';
 import { RutaProtegida, RutaPublicaSoloVisitante } from './shared/RutaProtegida';
-import seedData from './data/seed.json';
 import './styles/cuenta y registro/cuenta y registro.css';
 
 import InicioPage from './pages/cuenta y registro/InicioPage';
@@ -67,7 +66,8 @@ function TableroResumenPage() {
     .filter((u) => u.rol === 'estudiante')
     .reduce((acc, est) => {
       const cant = solicitudes.filter((s) => s.estudianteId === est.id).length;
-      acc[est.carrera] = (acc[est.carrera] || 0) + cant;
+      const carrera = est.carrera || 'Sin carrera';
+      acc[carrera] = (acc[carrera] || 0) + cant;
       return acc;
     }, {});
 
@@ -142,17 +142,6 @@ function RankingPage() {
   );
 }
 
-function VistaEnConstruccion({ titulo }) {
-  return (
-    <div style={{ padding: '24px', backgroundColor: 'var(--color-superficie)', border: '1px solid var(--color-borde)', borderRadius: 'var(--radio)' }}>
-      <h2>{titulo}</h2>
-      <p style={{ color: 'var(--color-texto-secundario)', marginTop: '8px' }}>
-        Vista conectada al enrutamiento unificado.
-      </p>
-    </div>
-  );
-}
-
 function ContenedorEstudiante() {
   const { usuarioActual, acciones } = useAlmacen();
   return <LayoutEstudiante usuario={usuarioActual} onCerrarSesion={acciones.logout} />;
@@ -171,7 +160,15 @@ function ContenedorEncargado() {
 }
 
 function RutasAplicacion() {
-  const { usuarioActual } = useAlmacen();
+  const { usuarioActual, cargando } = useAlmacen();
+
+  if (cargando) {
+    return (
+      <div style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--color-texto-secundario)' }}>
+        Cargando datos del almacén...
+      </div>
+    );
+  }
 
   return (
     <Routes>
@@ -186,7 +183,15 @@ function RutasAplicacion() {
         </Route>
       </Route>
 
-      <Route element={usuarioActual?.rol === 'estudiante' ? <ContenedorEstudiante /> : <LayoutPublico />}>
+      <Route
+        element={
+          usuarioActual?.rol === 'encargado'
+            ? <ContenedorEncargado />
+            : usuarioActual?.rol === 'estudiante'
+              ? <ContenedorEstudiante />
+              : <LayoutPublico />
+        }
+      >
         <Route path="/catalogo" element={<CatalogoPage />} />
         <Route path="/catalogo/:equipoId" element={<DetalleEquipoPage />} />
       </Route>
@@ -227,9 +232,9 @@ function RutasAplicacion() {
           <Route path="/vigentes" element={<div className="pagina"><VigentesPage /></div>} />
           <Route path="/encargado/devoluciones" element={<DevolucionesPage />} />
           <Route path="/devoluciones" element={<DevolucionesPage />} />
-          <Route path="/encargado/lista-espera" element={<ListaEsperaPage />} />
-          <Route path="/lista-espera" element={<ListaEsperaPage />} />
-          <Route path="/encargado/reservas" element={<ListaEsperaPage />} />
+          <Route path="/encargado/lista-espera" element={<ListaEsperaPage modo="espera" />} />
+          <Route path="/lista-espera" element={<ListaEsperaPage modo="espera" />} />
+          <Route path="/encargado/reservas" element={<ListaEsperaPage modo="reservas" />} />
           <Route path="/encargado/tablero" element={<TableroResumenPage />} />
           <Route path="/encargado/ranking" element={<RankingPage />} />
           <Route path="/encargado/usuarios" element={<UsuariosPage />} />
@@ -237,8 +242,19 @@ function RutasAplicacion() {
         </Route>
       </Route>
 
-      <Route path="/403" element={<div className="pagina-cuenta"><Error403Page /></div>} />
-      <Route path="/404" element={<div className="pagina-cuenta"><Error404Page /></div>} />
+      {/* Rutas 403/404 unificadas */}
+      <Route
+        element={
+          usuarioActual?.rol === 'encargado'
+            ? <ContenedorEncargado />
+            : usuarioActual?.rol === 'estudiante'
+              ? <ContenedorEstudiante />
+              : <LayoutPublico />
+        }
+      >
+        <Route path="/403" element={<div className="pagina-cuenta"><Error403Page /></div>} />
+        <Route path="/404" element={<div className="pagina-cuenta"><Error404Page /></div>} />
+      </Route>
       <Route path="*" element={<Navigate to="/404" replace />} />
     </Routes>
   );
@@ -248,7 +264,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <AlmacenProvider seedInicial={seedData}>
+        <AlmacenProvider>
           <RutasAplicacion />
         </AlmacenProvider>
       </BrowserRouter>

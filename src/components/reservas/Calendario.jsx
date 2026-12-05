@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useAlmacen } from "../../context/AlmacenContext";
 import ModalReserva from "./ModalReserva.jsx";
@@ -28,11 +28,29 @@ export default function Calendario() {
   const [modalAbierto, setModalAbierto] = useState(false);
   const [mensaje, setMensaje] = useState(null);
 
+  useEffect(() => {
+    if (paramId && equipos.some((e) => e.id === paramId)) {
+      setEquipoId(paramId);
+    } else if (!equipos.some((e) => e.id === equipoId) && equipos[0]?.id) {
+      setEquipoId(equipos[0].id);
+    }
+  }, [paramId, equipos, equipoId]);
+
   const equipoSeleccionado = equipos.find((e) => e.id === equipoId) || equipos[0];
-  const totalUnidades = useMemo(
-    () => unidades.filter((u) => u.equipoId === equipoSeleccionado?.id && u.estado !== "baja" && u.estado !== "mantenimiento").length,
-    [unidades, equipoSeleccionado]
-  );
+  const totalUnidades = useMemo(() => {
+    const prestadasConSolicitud = new Set(
+      solicitudes
+        .filter((s) => !s.esReservaTabla && s.estado === "entregada" && s.unidadCodigo)
+        .map((s) => s.unidadCodigo)
+    );
+    return unidades.filter(
+      (u) =>
+        u.equipoId === equipoSeleccionado?.id &&
+        u.estado !== "baja" &&
+        u.estado !== "mantenimiento" &&
+        (u.estado !== "prestada" || prestadasConSolicitud.has(u.codigo))
+    ).length;
+  }, [unidades, solicitudes, equipoSeleccionado]);
 
   const mes = fechaActual.getMonth();
   const anio = fechaActual.getFullYear();
@@ -44,10 +62,10 @@ export default function Calendario() {
   function obtenerOcupacion(fechaIso) {
     const delEquipo = solicitudes.filter((s) => s.equipoId === equipoSeleccionado?.id);
     const prestadas = delEquipo.filter(
-      (s) => (s.estado === "entregada" || s.estado === "aprobada") && fechaIso >= s.fechaInicio && fechaIso <= s.fechaFin
+      (s) => !s.esReservaTabla && (s.estado === "entregada" || s.estado === "aprobada") && fechaIso >= s.fechaInicio && fechaIso <= s.fechaFin
     ).length;
     const reservadas = delEquipo.filter(
-      (s) => s.tipo === "reserva" && s.estado === "confirmada" && fechaIso >= s.fechaInicio && fechaIso <= s.fechaFin
+      (s) => s.esReservaTabla && s.estado === "confirmada" && fechaIso >= s.fechaInicio && fechaIso <= s.fechaFin
     ).length;
     return { prestadas, reservadas };
   }
@@ -103,7 +121,7 @@ export default function Calendario() {
 
     const solapamiento = solicitudes.find(
       (s) =>
-        s.estudianteId === usuarioActual.id &&
+        String(s.estudianteId) === String(usuarioActual.id) &&
         s.equipoId === equipoSeleccionado.id &&
         ["confirmada", "lista_espera", "enviada", "aprobada"].includes(s.estado) &&
         inicio <= s.fechaFin &&

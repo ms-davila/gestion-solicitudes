@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAlmacen } from "../../context/AlmacenContext";
 import { Campo } from "../../shared/ui";
@@ -29,6 +29,23 @@ export default function EquipoFormPage() {
   const [nuevoAcc, setNuevoAcc] = useState("");
   const [errores, setErrores] = useState({});
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
+
+  useEffect(() => {
+    if (!existente) return;
+    setForm({
+      nombre: existente.nombre || "",
+      categoria: existente.categoria || "Medición",
+      marca: existente.marca || "",
+      modelo: existente.modelo || "",
+      descripcion: existente.descripcion || "",
+      imagenUrl: existente.imagenUrl || "/imagenes/osciloscopio.webp",
+      diasMaximos: existente.condiciones?.diasMaximos || 7,
+      requiereDocente: Boolean(existente.condiciones?.requiereDocente),
+      renovable: existente.condiciones?.renovable ?? true,
+      penalidadDia: existente.condiciones?.penalidadDia || 15,
+    });
+    setAccesorios(existente.accesorios || []);
+  }, [existente]);
 
   const validar = () => {
     const err = {};

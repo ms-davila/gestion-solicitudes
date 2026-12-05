@@ -13,7 +13,7 @@ const Error404 = () => {
             </p>
             <div className="botones-fila" style={{ justifyContent: 'center' }}>
                 <button className="boton boton-primario" onClick={() => navigate('/')}>Ir al inicio</button>
-                <button className="boton boton-secundario" onClick={() => navigate('/')}>Buscar un equipo</button>
+                <button className="boton boton-secundario" onClick={() => navigate('/catalogo')}>Buscar un equipo</button>
             </div>
         </main>
     );

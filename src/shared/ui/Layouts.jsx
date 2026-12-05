@@ -55,8 +55,8 @@ export function LayoutPublico() {
           <NavLink to="/catalogo" className={({ isActive }) => 'layout-nav-link ' + (isActive ? 'is-active' : '')}>
             Catálogo
           </NavLink>
-          <a href="/#reglas" className="layout-nav-link">Reglas del préstamo</a>
-          <a href="/#ayuda" className="layout-nav-link">Ayuda</a>
+          <Link to="/#reglas" className="layout-nav-link">Reglas del préstamo</Link>
+          <Link to="/#ayuda" className="layout-nav-link">Ayuda</Link>
         </nav>
 
         <div className="layout-acciones-derecha">
@@ -150,7 +150,7 @@ export function LayoutEncargado({ usuario, contadores = {}, ultimaSincronizacion
   const location = useLocation();
 
   const totalEstudiantes = usuarios.filter((u) => u.rol === 'estudiante').length;
-  const totalReservas = solicitudes.filter((s) => s.tipo === 'reserva').length;
+  const totalReservas = solicitudes.filter((s) => s.esReservaTabla).length;
 
   const manejarBuscar = (e) => {
     e.preventDefault();

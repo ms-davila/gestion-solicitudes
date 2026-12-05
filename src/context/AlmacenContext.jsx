@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usuariosService } from '../services/usuariosService';
 import { equiposService } from '../services/equiposService';
 import { solicitudesService } from '../services/solicitudesService';
@@ -16,15 +16,18 @@ export function AlmacenProvider({ children }) {
   const [notificacion, setNotificacion] = useState(null);
   const [ultimaSincronizacion, setUltimaSincronizacion] = useState('');
 
+  const notificacionTimerRef = useRef(null);
+
   const notificar = (mensaje, tipo = 'exito') => {
+    if (notificacionTimerRef.current) clearTimeout(notificacionTimerRef.current);
     setNotificacion({ mensaje, tipo, id: Date.now() });
-    setTimeout(() => {
-      setNotificacion((prev) => (prev?.mensaje === mensaje ? null : prev));
+    notificacionTimerRef.current = setTimeout(() => {
+      setNotificacion(null);
     }, 4000);
   };
 
-  const recargarTodo = useCallback(async () => {
-    const sesion = usuariosService.obtenerSesion();
+  const recargarTodo = useCallback(async (sesionOverride) => {
+    const sesion = sesionOverride !== undefined ? sesionOverride : usuariosService.obtenerSesion();
     const promesas = [
       equiposService.listarEquipos(),
       equiposService.listarUnidades(),
@@ -38,8 +41,56 @@ export function AlmacenProvider({ children }) {
     if (resEq.status === 'fulfilled') setEquipos(resEq.value);
     if (resUni.status === 'fulfilled') setUnidades(resUni.value);
 
-    const listaSol = resSol.status === 'fulfilled' ? resSol.value : [];
-    const listaRes = resRes.status === 'fulfilled' ? resRes.value : [];
+    const listaSol = (resSol.status === 'fulfilled' ? resSol.value : []).map((s) => ({
+      ...s,
+      esReservaTabla: false,
+    }));
+    const listaRes =
+      resRes.status === 'fulfilled'
+        ? resRes.value.map((r) => {
+            const estRaw = (r.estado || '').toLowerCase().trim();
+            let estadoNorm =
+              estRaw === 'en espera' || estRaw === 'lista_espera'
+                ? 'lista_espera'
+                : estRaw === 'aprobada' || estRaw === 'confirmada'
+                  ? 'confirmada'
+                  : estRaw;
+
+            const estudianteIdNorm =
+              r.estudianteId ??
+              r.usuarioId ??
+              r.estudiante_id ??
+              (sesion?.rol === 'estudiante' ? sesion.id : undefined);
+            const fIni = String(r.fechaInicio || r.inicio || '').slice(0, 10);
+            const fFin = String(r.fechaFin || r.fin || '').slice(0, 10);
+
+            if (estadoNorm === 'confirmada') {
+              const tienePrestamoAceptado = listaSol.some((sol) => {
+                const solEst = (sol.estado || '').toLowerCase();
+                const sIni = String(sol.fechaInicio || '').slice(0, 10);
+                const sFin = String(sol.fechaFin || '').slice(0, 10);
+                const coincideId = r.solicitudId && String(sol.id) === String(r.solicitudId);
+                const coincideDatos =
+                  String(sol.estudianteId) === String(estudianteIdNorm) &&
+                  String(sol.equipoId) === String(r.equipoId) &&
+                  fIni <= sFin &&
+                  fFin >= sIni;
+                return ['aprobada', 'entregada', 'devuelta'].includes(solEst) && (coincideId || coincideDatos);
+              });
+              if (tienePrestamoAceptado) estadoNorm = 'completada';
+            }
+
+            return {
+              ...r,
+              tipo: 'reserva',
+              esReservaTabla: true,
+              estudianteId: estudianteIdNorm,
+              fechaInicio: r.fechaInicio || r.inicio,
+              fechaFin: r.fechaFin || r.fin,
+              estado: estadoNorm,
+            };
+          })
+        : [];
     setSolicitudes([...listaSol, ...listaRes]);
 
     if (resUsr.status === 'fulfilled' && resUsr.value.length > 0) {
@@ -71,9 +122,16 @@ export function AlmacenProvider({ children }) {
   const acciones = {
     login: async (correo, clave) => {
       const user = await usuariosService.autenticar(correo, clave);
+      await recargarTodo(user);
       setUsuarioActual(user);
-      await recargarTodo();
-      notificar(`Bienvenido, ${user.nombre}`);
+      if (Number(user.deuda) > 0) {
+        notificar(
+          `Cuenta con penalidad pendiente de S/ ${Number(user.deuda).toFixed(2)}. Regularízala en Tesorería.`,
+          'advertencia'
+        );
+      } else {
+        notificar(`Bienvenido, ${user.nombre}`);
+      }
       return user;
     },
 
@@ -148,6 +206,7 @@ export function AlmacenProvider({ children }) {
           fechaFin: datos.fechaFin,
           curso: datos.curso,
           motivo: datos.motivo,
+          ...(datos.reservaId ? { reservaId: datos.reservaId } : {}),
         });
       }
       await recargarTodo();
@@ -177,6 +236,15 @@ export function AlmacenProvider({ children }) {
       const res = await solicitudesService.aprobar(id, unidadCodigo, motivo);
       await recargarTodo();
       notificar(`Solicitud aprobada. Unidad asignada: ${unidadCodigo}`);
+      return res;
+    },
+
+    asignarDesdeListaEspera: async (item, unidadCodigo, motivo) => {
+      const res = item?.esReservaTabla
+        ? await reservasService.asignar(item.id, unidadCodigo, motivo)
+        : await solicitudesService.aprobar(item.id, unidadCodigo, motivo);
+      await recargarTodo();
+      notificar(`Unidad ${unidadCodigo} asignada desde lista de espera.`);
       return res;
     },
 

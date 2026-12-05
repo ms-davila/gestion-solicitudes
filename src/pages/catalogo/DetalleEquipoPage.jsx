@@ -94,6 +94,10 @@ export default function DetalleEquipoPage() {
                 Necesitas iniciar sesión para solicitar.
               </span>
             </>
+          ) : usuarioActual.rol === 'encargado' ? (
+            <Link to={'/encargado/inventario/' + equipo.id} className="btn btn-primario">
+              Gestionar en inventario
+            </Link>
           ) : (
             <>
               <button

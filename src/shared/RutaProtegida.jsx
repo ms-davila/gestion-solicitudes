@@ -21,14 +21,18 @@ export function RutaProtegida({ rolesPermitidos = [] }) {
 
 export function RutaPublicaSoloVisitante() {
   const { usuarioActual } = useAlmacen();
+  const location = useLocation();
 
   if (usuarioActual) {
-    return (
-      <Navigate
-        to={usuarioActual.rol === 'encargado' ? '/encargado/solicitudes' : '/catalogo'}
-        replace
-      />
-    );
+    const params = new URLSearchParams(location.search);
+    const next = params.get('next');
+    const destinoSeguro =
+      next && next.startsWith('/') && !next.startsWith('//')
+        ? next
+        : usuarioActual.rol === 'encargado'
+          ? '/encargado/solicitudes'
+          : '/catalogo';
+    return <Navigate to={destinoSeguro} replace />;
   }
 
   return <Outlet />;

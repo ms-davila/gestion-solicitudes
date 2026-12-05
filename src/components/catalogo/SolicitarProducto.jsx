@@ -48,7 +48,8 @@ export default function SolicitarProducto() {
 
   const diasX = useMemo(() => calcularDiasEntreFechas(fechaInicio, fechaDevolucion), [fechaInicio, fechaDevolucion]);
   const motivoValido = motivo.trim().length >= 20;
-  const fechasInvalidas = diasX < 1 || diasX > duracionMaximaY;
+  const fechaPasada = Boolean(fechaInicio && fechaInicio < hoyIso);
+  const fechasInvalidas = fechaPasada || diasX < 1 || diasX > duracionMaximaY;
   const botonBloqueado = fechasInvalidas || !aceptoCondiciones || !motivoValido || !producto;
 
   const handleEnviar = async (e) => {
@@ -65,6 +66,7 @@ export default function SolicitarProducto() {
         fechaFin: fechaDevolucion,
         curso,
         motivo: motivo.trim(),
+        reservaId: reservaOrigen?.id,
       });
       navigate("/mis-solicitudes");
     } catch (err) {
@@ -100,11 +102,11 @@ export default function SolicitarProducto() {
                 <div className="grid-fechas">
                   <div className="form-group">
                     <label htmlFor="fecha-inicio">FECHA DE INICIO</label>
-                    <input type="date" id="fecha-inicio" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} />
+                    <input type="date" id="fecha-inicio" min={hoyIso} value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} />
                   </div>
                   <div className="form-group">
                     <label htmlFor="fecha-devolucion">FECHA DE DEVOLUCIÓN</label>
-                    <input type="date" id="fecha-devolucion" value={fechaDevolucion} onChange={(e) => setFechaDevolucion(e.target.value)} />
+                    <input type="date" id="fecha-devolucion" min={fechaInicio || hoyIso} value={fechaDevolucion} onChange={(e) => setFechaDevolucion(e.target.value)} />
                   </div>
                   <div className="form-group">
                     <label htmlFor="duracion">DURACIÓN</label>
@@ -112,7 +114,9 @@ export default function SolicitarProducto() {
                   </div>
                 </div>
                 <span className="field-help" style={{ color: fechasInvalidas ? "var(--color-vencido)" : undefined }}>
-                  La duración máxima de este equipo es de {duracionMaximaY} días calendario (mínimo 1 día).
+                  {fechaPasada
+                    ? "La fecha de inicio no puede ser anterior a hoy."
+                    : "La duración máxima de este equipo es de " + duracionMaximaY + " días calendario (mínimo 1 día)."}
                 </span>
               </div>
 
@@ -149,7 +153,15 @@ export default function SolicitarProducto() {
           <aside className="aside-prestamo">
             <div className="card-producto">
               <div className="producto-info">
-                <div className="producto-img-placeholder" />
+                {producto.imagenUrl ? (
+                  <img
+                    src={producto.imagenUrl.replace(/^\/public/, "")}
+                    alt={producto.nombre}
+                    style={{ width: "60px", height: "60px", objectFit: "cover", borderRadius: "4px", flexShrink: 0 }}
+                  />
+                ) : (
+                  <div className="producto-img-placeholder" />
+                )}
                 <div className="producto-detalles">
                   <h3>{producto.nombre}</h3>
                   <p className="producto-sub">{producto.marca} · {producto.disponible} de {producto.existente} unidades libres</p>

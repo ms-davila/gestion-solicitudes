@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams, useSearchParams, Link, Navigate } from "react-router-dom";
 import { useAlmacen } from "../../context/AlmacenContext";
 import { Badge, Modal, Campo, EstadoVacio } from "../../shared/ui";
@@ -27,6 +27,16 @@ export default function DetalleInventarioPage() {
     renovable: equipo?.condiciones?.renovable ?? true,
     penalidadDia: equipo?.condiciones?.penalidadDia || 15,
   });
+
+  useEffect(() => {
+    if (!equipo) return;
+    setCond({
+      diasMaximos: equipo.condiciones?.diasMaximos || 7,
+      requiereDocente: Boolean(equipo.condiciones?.requiereDocente),
+      renovable: equipo.condiciones?.renovable ?? true,
+      penalidadDia: equipo.condiciones?.penalidadDia || 15,
+    });
+  }, [equipo]);
 
   if (!equipo) return <Navigate to="/404" replace />;
 

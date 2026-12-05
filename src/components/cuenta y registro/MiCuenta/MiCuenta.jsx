@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useUsuario } from '../context/UsuarioContext.jsx';
+import { useAlmacen } from '../../../context/AlmacenContext.jsx';
 import { contrasenaValida } from '../../../pages/cuenta y registro/utils/validaciones.js';
 import { CARRERAS, CICLOS } from '../data/opciones.js';
 import Campo from '../Campo/Campo.jsx';
@@ -9,6 +10,14 @@ import Aviso from '../Aviso/Aviso.jsx';
 const DatosCuenta = ({ usuario }) => {
 
     const { update } = useUsuario();
+    const { solicitudes } = useAlmacen();
+    const misSol = solicitudes.filter((s) => !s.esReservaTabla && String(s.estudianteId) === String(usuario.id));
+    const totalPrestamos = usuario.prestamos > 0 ? usuario.prestamos : misSol.length;
+    const hoyIso = new Date().toISOString().split('T')[0];
+    const totalRetrasos =
+        usuario.retrasos > 0
+            ? usuario.retrasos
+            : misSol.filter((s) => s.estado === 'entregada' && s.fechaFin < hoyIso).length;
 
     const datosGuardados = {
         nombres: usuario.nombres,
@@ -139,8 +148,8 @@ const DatosCuenta = ({ usuario }) => {
             <section className="tarjeta">
                 <h2>Resumen de préstamos</h2>
                 <div className="resumen">
-                    <div><b className="codigo">{usuario.prestamos}</b>préstamos</div>
-                    <div><b className="codigo">{usuario.retrasos}</b>retrasos</div>
+                    <div><b className="codigo">{totalPrestamos}</b>préstamos</div>
+                    <div><b className="codigo">{totalRetrasos}</b>retrasos</div>
                     <div><b className="codigo" style={{ color: '#B4322B' }}>S/ {usuario.deuda.toFixed(2)}</b>deuda</div>
                 </div>
             </section>

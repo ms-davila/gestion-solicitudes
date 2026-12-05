@@ -19,10 +19,10 @@ export default function BandejaPage() {
 
   const enriquecidas = useMemo(() => {
     return solicitudes
-      .filter((s) => s.tipo !== "reserva")
+      .filter((s) => !s.esReservaTabla)
       .map((s) => {
-        const est = usuarios.find((u) => u.id === s.estudianteId);
-        const eq = equipos.find((e) => e.id === s.equipoId);
+        const est = usuarios.find((u) => String(u.id) === String(s.estudianteId));
+        const eq = equipos.find((e) => String(e.id) === String(s.equipoId));
         return {
           ...s,
           solicitante: est?.nombre || s.estudianteId,
@@ -57,7 +57,21 @@ export default function BandejaPage() {
 
   const abrirAprobar = (sol) => {
     setErrorAccion("");
-    const disponibles = unidades.filter((u) => u.equipoId === sol.equipoId && u.estado === "disponible");
+    const ocupadasEnFechas = new Set(
+      solicitudes
+        .filter(
+          (otra) =>
+            String(otra.id) !== String(sol.id) &&
+            otra.unidadCodigo &&
+            (otra.estado === "aprobada" || otra.estado === "entregada") &&
+            sol.fechaInicio <= otra.fechaFin &&
+            sol.fechaFin >= otra.fechaInicio
+        )
+        .map((otra) => otra.unidadCodigo)
+    );
+    const disponibles = unidades.filter(
+      (u) => String(u.equipoId) === String(sol.equipoId) && u.estado === "disponible" && !ocupadasEnFechas.has(u.codigo)
+    );
     if (sol.deuda > 0 || disponibles.length === 0) {
       setModal({ tipo: "sin-unidades", solicitud: sol, sinUnidades: disponibles.length === 0 });
     } else {

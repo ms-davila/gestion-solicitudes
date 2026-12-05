@@ -13,14 +13,26 @@ export default function MisReservas() {
 
   const misReservas = useMemo(() => {
     return solicitudes
-      .filter((s) => s.estudianteId === usuarioActual?.id && (s.tipo === "reserva" || s.estado === "lista_espera"))
+      .filter((s) => s.esReservaTabla && String(s.estudianteId) === String(usuarioActual?.id))
       .map((s) => {
-        const eq = equipos.find((e) => e.id === s.equipoId);
+        const eq = equipos.find((e) => String(e.id) === String(s.equipoId));
+        const fIni = String(s.fechaInicio || "").slice(0, 10);
+        const fFin = String(s.fechaFin || "").slice(0, 10);
+        const tieneSolicitudPendiente = solicitudes.some(
+          (sol) =>
+            !sol.esReservaTabla &&
+            String(sol.estudianteId) === String(usuarioActual?.id) &&
+            String(sol.equipoId) === String(s.equipoId) &&
+            sol.estado === "enviada" &&
+            fIni <= String(sol.fechaFin || "").slice(0, 10) &&
+            fFin >= String(sol.fechaInicio || "").slice(0, 10)
+        );
         return {
           ...s,
           equipo: eq?.nombre || s.equipoId,
           inicio: s.fechaInicio,
           fin: s.fechaFin,
+          tieneSolicitudPendiente,
         };
       });
   }, [solicitudes, equipos, usuarioActual]);
@@ -59,6 +71,7 @@ export default function MisReservas() {
                 <option value="Todas">Todas</option>
                 <option value="confirmada">Confirmadas</option>
                 <option value="lista_espera">En espera</option>
+                <option value="completada">Completadas</option>
                 <option value="cancelada">Canceladas</option>
               </select>
             </div>
@@ -74,17 +87,27 @@ export default function MisReservas() {
                       <td>{reserva.equipo}</td>
                       <td className="codigo-mono">{reserva.inicio} → {reserva.fin}</td>
                       <td>
-                        <span className={"mis-estado mis-" + (reserva.estado === "confirmada" ? "confirmada" : reserva.estado === "lista_espera" ? "en-espera" : "cancelada")}>
+                        <span className={"mis-estado mis-" + (reserva.estado === "confirmada" ? "confirmada" : reserva.estado === "lista_espera" ? "en-espera" : reserva.estado === "completada" ? "completada" : "cancelada")}>
                           {reserva.estado === "lista_espera" ? "En espera" : reserva.estado}
                         </span>
                       </td>
                       <td>{puestoCola(reserva)}</td>
                       <td>
-                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                          {reserva.estado === "confirmada" && (
+                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                          {reserva.estado === "confirmada" && !reserva.tieneSolicitudPendiente && (
                             <button type="button" className="btn btn-primario" style={{ minHeight: "34px", padding: "0 12px", fontSize: "0.85rem" }} onClick={() => navigate("/solicitar/" + reserva.equipoId, { state: { reserva } })}>
                               Solicitar préstamo
                             </button>
+                          )}
+                          {reserva.estado === "confirmada" && reserva.tieneSolicitudPendiente && (
+                            <Link to="/mis-solicitudes" style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--color-primario)" }}>
+                              Solicitud enviada
+                            </Link>
+                          )}
+                          {reserva.estado === "completada" && (
+                            <Link to="/mis-solicitudes" style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--color-exito)" }}>
+                              Préstamo aprobado
+                            </Link>
                           )}
                           {["confirmada", "lista_espera"].includes(reserva.estado) && (
                             <button type="button" className="mis-cancelar" onClick={() => setReservaSeleccionada(reserva)}>

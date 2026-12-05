@@ -32,7 +32,9 @@ export default function Devoluciones() {
 
   const diasRetraso = useMemo(() => {
     if (!prestamo?.fechaFin || !fechaRetorno) return 0;
-    const diff = Math.round((new Date(fechaRetorno) - new Date(prestamo.fechaFin)) / 86400000);
+    const fFin = String(prestamo.fechaFin).slice(0, 10);
+    const fRet = String(fechaRetorno).slice(0, 10);
+    const diff = Math.round((new Date(fRet) - new Date(fFin)) / 86400000);
     return Math.max(0, diff);
   }, [prestamo, fechaRetorno]);
 
@@ -52,11 +54,16 @@ export default function Devoluciones() {
       await acciones.devolverEquipo(prestamo.id, {
       equipoId: prestamo.equipoId,
       fechaRetorno,
+      fechaDevolucion: fechaRetorno,
       estadoRetorno,
       accesoriosFaltantes: faltantes,
       observaciones: descripcion || "Retorno registrado",
     });
     setMensaje({ tipo: "verde", texto: "Devolución registrada correctamente para " + prestamo.codigoPrestamo + "." });
+    setFaltantes([]);
+    setDescripcion("");
+    setEstadoRetorno("sin");
+    setCodigo("");
     } catch (err) {
       setMensaje({ tipo: "roja", texto: err.message });
     }
