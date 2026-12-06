@@ -42,14 +42,9 @@ function formatearFechaLegible(fechaYmd) {
   return `${d}/${m}/${y}`;
 }
 
-const DEFAULT_PRODUCTO = {
-  id: "INV-MED-0001",
-  nombre: "Osciloscopio Digital 100MHz 4 Canales",
-  marca: "Tektronix",
-  modelo: "TBS1052B",
-  disponible: 4,
-  existente: 6
-};
+
+
+import { api } from "../../api.js";
 
 function SolicitarProducto({ duracionMaxima = 7, productoInicial = null }) {
   const { rol, nombreCorto, paginaCuenta } = useIdentidad();
@@ -57,7 +52,7 @@ function SolicitarProducto({ duracionMaxima = 7, productoInicial = null }) {
   const navigate = useNavigate();
 
   // Producto recibido por navegación o valor predeterminado
-  const producto = location.state?.producto || productoInicial || DEFAULT_PRODUCTO;
+  const producto = location.state?.producto || productoInicial || {};
   const reservaOrigen = location.state?.reserva || null;
 
   // Requisito 1: Fechas y duración máxima (Y configurable vía prop o desde JS)
@@ -87,17 +82,18 @@ function SolicitarProducto({ duracionMaxima = 7, productoInicial = null }) {
   }, [duracionMaximaY]);
 
   const [fechaInicio, setFechaInicio] = useState(
-    reservaOrigen?.inicio || "2026-09-16"
+    reservaOrigen?.inicio || ""
   );
 
   const [fechaDevolucion, setFechaDevolucion] = useState(
-    reservaOrigen?.fin || "2026-09-21"
+    reservaOrigen?.fin || ""
   );
 
   // Campos adicionales del formulario
   const [curso, setCurso] = useState(
     "IN324 Laboratorio de Circuitos Electrónicos - Ing. Elena Rivas"
   );
+  const [enviando, setEnviando] = useState(false);
   const [motivo, setMotivo] = useState("");
 
   // Requisito 3: Checkbox "Acepto las condiciones del préstamo"
@@ -114,7 +110,7 @@ function SolicitarProducto({ duracionMaxima = 7, productoInicial = null }) {
   // 1. Fechas inválidas: X < 1 o X > Y
   const fechasInvalidas = diasX < 1 || diasX > duracionMaximaY;
   // 2. Bloqueado si fechas inválidas O hasta que se presione el checkbox
-  const botonBloqueado = fechasInvalidas || !aceptoCondiciones;
+  const botonBloqueado = enviando || !producto.id || fechasInvalidas || !aceptoCondiciones || !motivo.trim();
 
   // Mensaje de ayuda / tooltip contextual según el motivo de bloqueo
   const tooltipBoton = useMemo(() => {
@@ -131,131 +127,25 @@ function SolicitarProducto({ duracionMaxima = 7, productoInicial = null }) {
   }, [diasX, duracionMaximaY, aceptoCondiciones]);
 
   // Manejo de envío
-    const handleEnviar = (e) => {
+  const handleEnviar = async (e) => {
     e.preventDefault();
-
     if (botonBloqueado) return;
-
-    let reservasActuales = [];
-
-    if (reservaOrigen) {
-      try {
-        const datos = JSON.parse(
-          localStorage.getItem("reservasH6") || "[]"
-        );
-
-        reservasActuales = Array.isArray(datos) ? datos : [];
-      } catch {
-        alert("No se pudieron verificar los datos de la reserva.");
-        return;
-      }
-
-      const reservaValida = reservasActuales.find(
-        (reserva) =>
-          reserva.id === reservaOrigen.id &&
-          reserva.estado === "Confirmada" &&
-          !reserva.solicitudId &&
-          reserva.estudianteCorreo ===
-            (sessionStorage.getItem("sesion") ||
-              localStorage.getItem("sesion")) &&
-          reserva.inicio === fechaInicio &&
-          reserva.fin === fechaDevolucion
-      );
-
-      if (!reservaValida) {
-        alert(
-          "Esta reserva ya fue utilizada, fue cancelada o sus datos cambiaron."
-        );
-        return;
-      }
-
-      const [anio, mes, dia] = reservaValida.inicio
-        .split("-")
-        .map(Number);
-
-      const fechaReservaUTC = Date.UTC(anio, mes - 1, dia);
-      const hoy = new Date();
-      const hoyUTC = Date.UTC(
-        hoy.getFullYear(),
-        hoy.getMonth(),
-        hoy.getDate()
-      );
-
-      const diasRestantes = Math.round(
-        (fechaReservaUTC - hoyUTC) / 86400000
-      );
-
-      if (diasRestantes < 0 || diasRestantes > 2) {
-        alert(
-          "Puedes solicitar el préstamo desde 2 días antes del inicio de la reserva."
-        );
-        return;
-      }
-    }
-
-    const idSolicitud = Date.now();
-
-    const nuevaSolicitud = {
-      id: idSolicitud,
-      nombreEquipo: `${producto.nombre} ${producto.modelo || ""}`.trim(),
-      curso: curso.split(" - ")[0] || curso,
-      fechas: `${formatearFechaLegible(fechaInicio)} → ${formatearFechaLegible(fechaDevolucion)}`,
-      unidadAsignada: "Pendiente de asignar",
-      estado: "enviada",
-      accion: "retirar solicitud",
-      reservaId: reservaOrigen?.id || null,
-      estudianteCorreo:
-        sessionStorage.getItem("sesion") ||
-        localStorage.getItem("sesion") ||
-        null,
-    };
-
+    setEnviando(true);
     try {
-      const datos = JSON.parse(
-        localStorage.getItem("solicitudes_catalogo") || "[]"
-      );
-
-      const solicitudesActuales = Array.isArray(datos)
-        ? datos
-        : [];
-
-      if (
-        reservaOrigen &&
-        solicitudesActuales.some(
-          (solicitud) => solicitud.reservaId === reservaOrigen.id
-        )
-      ) {
-        alert("Ya existe una solicitud para esta reserva.");
-        return;
-      }
-
-      localStorage.setItem(
-        "solicitudes_catalogo",
-        JSON.stringify([nuevaSolicitud, ...solicitudesActuales])
-      );
-
-      if (reservaOrigen) {
-        const nuevasReservas = reservasActuales.map((reserva) =>
-          reserva.id === reservaOrigen.id
-            ? { ...reserva, solicitudId: idSolicitud }
-            : reserva
-        );
-
-        localStorage.setItem(
-          "reservasH6",
-          JSON.stringify(nuevasReservas)
-        );
-      }
-
-      alert("¡Solicitud de préstamo enviada exitosamente!");
-      navigate("/missolicitudes");
+      const solicitud = await api('/solicitudes', {
+        method: 'POST',
+        body: { equipoId: producto.id, fechaInicio, fechaFin: fechaDevolucion, curso, motivo, reservaId: reservaOrigen?.id },
+      });
+      alert(solicitud.estado === 'lista_espera' ? 'Solicitud registrada en lista de espera.' : 'Solicitud enviada.');
+      navigate('/missolicitudes');
     } catch (error) {
-      console.error("Error al registrar la solicitud:", error);
-      alert("No se pudo registrar la solicitud.");
+      alert(Object.values(error.campos || {}).join('\n') || error.message);
+    } finally {
+      setEnviando(false);
     }
   };
 
-
+  if (!producto.id) return <p>Selecciona un equipo en el <Link to="/catalogo">catálogo</Link>.</p>;
   const fechaDevolucionTexto = formatearFechaLegible(fechaDevolucion) || "XX/YY/ZZZZ";
 
   return (

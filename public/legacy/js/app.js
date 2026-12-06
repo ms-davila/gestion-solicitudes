@@ -1,29 +1,47 @@
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let db = Almacen.cargar();
-
-// Incorpora a la base guardada los equipos nuevos de data.js (sin borrar nada).
-// db.demoIds recuerda cuáles equipos de demo ya se agregaron, así uno que
-// elimines a mano no vuelve a aparecer.
-(function completarDemo() {
-  const demo = crearDemo();
-  if (!db.demoIds) db.demoIds = db.equipos.map((e) => e.id);
-  demo.equipos.forEach((e) => {
-    if (db.demoIds.includes(e.id)) return;
-    db.equipos.push(e);
-    demo.unidades.filter((u) => u.equipoId === e.id).forEach((u) => db.unidades.push(u));
-    db.demoIds.push(e.id);
-  });
-  Almacen.guardar(db);
-})();
+function adaptarEquipo(e) {
+  const c = e.condiciones;
+  return { ...e, foto: e.imagenUrl, condiciones: {
+    dias: c.diasMaximos, autorizacion: c.requiereDocente, renovacion: c.renovable, penalidad: c.penalidadDia,
+  } };
+}
+function adaptarUnidad(u) {
+  return { ...u, estado: u.estado === 'mantenimiento' ? 'mant' : u.estado, observaciones: u.motivoEstado };
+}
+function condicionesApi(c) {
+  return { diasMaximos: Number(c.dias), requiereDocente: c.autorizacion, renovable: c.renovacion, penalidadDia: Number(c.penalidad) };
+}
+const db = { equipos: equipos.map(adaptarEquipo), unidades: unidades.map(adaptarUnidad), historial: [], borrador: null };
+async function cargarInventario() {
+  const [nuevosEquipos, nuevasUnidades] = await Promise.all([consultar('/equipos'), consultar('/unidades')]);
+  db.equipos = nuevosEquipos.map(adaptarEquipo);
+  db.unidades = nuevasUnidades.map(adaptarUnidad);
+}
+let guardando = false;
+async function persistir(ruta, opciones, mensaje, despues = () => { cerrarModal(); render(); }) {
+  if (guardando) return;
+  guardando = true;
+  try {
+    if (ruta) await consultar(ruta, opciones);
+    await cargarInventario();
+    despues();
+    aviso(mensaje);
+  } catch (error) {
+    if (error.name !== 'AbortError') aviso(Object.values(error.campos || {}).join(' ') || error.message, 'error');
+  } finally {
+    guardando = false;
+  }
+}
+const rutaEquipo = (id) => '/equipos/' + encodeURIComponent(id);
+const rutaUnidad = (codigo) => '/unidades/' + encodeURIComponent(codigo);
 let vista = { tipo: 'inventario' };
 let filtros = { categoria: '', estado: '', codigo: '' };
 let pagina = 1;
 let form = null;      
 let pendiente = null; 
 const main = $('#vista');
-const guardarDb = () => Almacen.guardar(db);
 
 function aviso(texto, tipo) {
   const d = document.createElement('div');
@@ -217,9 +235,9 @@ function modalFicha(codigo) {
 }
 
 function aplicarEstado(codigo, nuevo, obs) {
-  cambiarEstado(db, codigo, nuevo, obs);
-  guardarDb(); cerrarModal(); render();
-  aviso('Estado actualizado: ' + codigo + ' ahora está en «' + ESTADOS[nuevo] + '».');
+  persistir(rutaUnidad(codigo) + '/estado', { method: 'PATCH',
+    body: { estado: nuevo === 'mant' ? 'mantenimiento' : nuevo, motivoEstado: obs } },
+    'Estado actualizado: ' + codigo + ' ahora está en «' + ESTADOS[nuevo] + '».');
 }
 
 function mostrarSugerencias(texto) {
@@ -256,17 +274,13 @@ document.addEventListener('click', (ev) => {
     case 'eliminar-equipo': {
       const e = equipoDe(db, d.id);
       confirmar('¿Eliminar el equipo «' + e.nombre + '» y todas sus unidades? Esta acción no se puede deshacer.', 'Eliminar equipo', () => {
-        const m = eliminarEquipo(db, e.id);
-        if (m) { cerrarModal(); return aviso(m, 'error'); }
-        guardarDb(); cerrarModal(); render(); aviso('Equipo eliminado.');
+        persistir(rutaEquipo(e.id), { method: 'DELETE' }, 'Equipo eliminado.');
       });
       break;
     }
     case 'eliminar-unidad':
       confirmar('¿Eliminar la unidad ' + d.codigo + '? Esta acción no se puede deshacer.', 'Eliminar unidad', () => {
-        const m = eliminarUnidad(db, d.codigo);
-        if (m) { cerrarModal(); return aviso(m, 'error'); }
-        guardarDb(); cerrarModal(); render(); aviso('Unidad eliminada.');
+        persistir(rutaUnidad(d.codigo), { method: 'DELETE' }, 'Unidad eliminada.');
       });
       break;
     case 'agregar-acc': {
@@ -279,18 +293,20 @@ document.addEventListener('click', (ev) => {
     case 'quitar-acc': leerForm(); form.datos.accesorios.splice(Number(d.i), 1); render(); break;
     case 'recuperar':
       form.id = db.borrador.id; form.datos = JSON.parse(JSON.stringify(db.borrador.datos)); form.ofrecerBorrador = false; render(); break;
-    case 'descartar-borrador': db.borrador = null; guardarDb(); form.ofrecerBorrador = false; render(); break;
+    case 'descartar-borrador': db.borrador = null; form.ofrecerBorrador = false; render(); break;
     case 'borrador':
-      leerForm(); db.borrador = { id: form.id, datos: JSON.parse(JSON.stringify(form.datos)) }; guardarDb();
+      leerForm(); db.borrador = { id: form.id, datos: JSON.parse(JSON.stringify(form.datos)) };
       ir({ tipo: 'inventario' }); aviso('Borrador guardado. Podrás recuperarlo al abrir «Nuevo equipo».');
       break;
     case 'guardar-equipo': {
       leerForm();
       form.errores = validarEquipo(db, form.datos, form.id);
       if (Object.keys(form.errores).length) { render(); break; }
-      guardarEquipo(db, form.datos, form.id);
-      if (!form.id) db.borrador = null;
-      guardarDb(); ir({ tipo: 'inventario' }); aviso('Equipo guardado correctamente.');
+      const { foto, condiciones, ...datos } = form.datos;
+      persistir(form.id ? rutaEquipo(form.id) : '/equipos', {
+        method: form.id ? 'PUT' : 'POST',
+        body: { ...datos, imagenUrl: foto || '', condiciones: condicionesApi(condiciones) },
+      }, 'Equipo guardado correctamente.', () => { db.borrador = null; ir({ tipo: 'inventario' }); });
       break;
     }
     case 'nueva-unidad': modalUnidad(); break;
@@ -298,8 +314,9 @@ document.addEventListener('click', (ev) => {
       const v = { codigo: $('#m-codigo').value, ubicacion: $('#m-ubic').value, estado: $('#m-estado').value, observaciones: $('#m-obs').value };
       const er = validarUnidad(db, v);
       if (Object.keys(er).length) return modalUnidad(v, er);
-      agregarUnidad(db, vista.id, v); guardarDb(); cerrarModal(); render();
-      aviso('Unidad ' + v.codigo.trim().toUpperCase() + ' registrada.');
+      persistir('/unidades', { method: 'POST',
+        body: { ...v, equipoId: vista.id, estado: v.estado === 'mant' ? 'mantenimiento' : v.estado, motivoEstado: v.observaciones },
+      }, 'Unidad registrada.');
       break;
     }
     case 'estado': modalEstado(d.codigo); break;
@@ -314,7 +331,8 @@ document.addEventListener('click', (ev) => {
       const c = leerCond(), er = validarCondiciones(c);
       $('#err-dias').textContent = er.dias || ''; $('#err-pen').textContent = er.penalidad || '';
       if (Object.keys(er).length) break;
-      guardarCondiciones(db, vista.id, c); guardarDb(); ir({ tipo: 'inventario' }); aviso('Condiciones del préstamo guardadas.');
+      persistir(rutaEquipo(vista.id), { method: 'PUT', body: { condiciones: condicionesApi(c) } },
+        'Condiciones guardadas.', () => ir({ tipo: 'inventario' }));
       break;
     }
     case 'descartar-cond': render(); break;
@@ -345,11 +363,7 @@ $('#busqueda-general').addEventListener('submit', (ev) => {
   else if (!r.length) aviso('No se encontró ninguna unidad con ese código.', 'error');
 });
 
-$('#restaurar').addEventListener('click', () => confirmar('Se borrarán los cambios guardados y se cargarán los datos de demostración. ¿Continuar?', 'Restaurar', () => {
-  db = Almacen.restaurar(); form = null; filtros = { categoria: '', estado: '', codigo: '' }; pagina = 1;
-  ir({ tipo: 'inventario' }); aviso('Datos restaurados.');
-}));
-
+$('#restaurar').addEventListener('click', () => persistir(null, {}, 'Inventario actualizado.'));
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrarModal(); });
 
 render();

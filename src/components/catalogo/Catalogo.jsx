@@ -4,111 +4,7 @@ import "../../styles/catalogo/catalogo.css";
 import useIdentidad from "../useIdentidad.js";
 import HeaderEstudiante from "../compartidos/HeaderEstudiante.jsx";
 
-// =============================================================================
-// DATASET DE PRODUCTOS (CATÁLOGO DE INVENTARIO)
-// =============================================================================
-const CATALOGO_PRODUCTOS = [
-  {
-    id: "INV-OSC-0042",
-    foto: "/public/imagenes/osciloscopio.webp",
-    nombre: "Osciloscopio TBS1052B",
-    categoria: "Medición",
-    marca: "Tektronix",
-    modelo: "TBS1052B",
-    disponible: 3,
-    existente: 5
-  },
-  {
-    id: "INV-CAM-0009",
-    foto: "/public/imagenes/camara.avif",
-    nombre: "Cámara Canon EOS 90D",
-    categoria: "Audiovisual",
-    marca: "Canon",
-    modelo: "EOS 90D",
-    disponible: 2,
-    existente: 4
-  },
-  {
-    id: "INV-ARD-0013",
-    foto: "/public/imagenes/arduino.jpg",
-    nombre: "Kit de robótica Arduino Mega",
-    categoria: "Robótica",
-    marca: "Arduino",
-    modelo: "Mega 2560",
-    disponible: 6,
-    existente: 6
-  },
-  {
-    id: "INV-TAB-0003",
-    foto: "/public/imagenes/tableta.webp",
-    nombre: "Tableta gráfica Wacom Intuos",
-    categoria: "Cómputo",
-    marca: "Wacom",
-    modelo: "CTL-4100",
-    disponible: 1,
-    existente: 3
-  },
-  {
-    id: "INV-MUL-0022",
-    foto: "/public/imagenes/multimetro.webp",
-    nombre: "Multímetro Fluke 117",
-    categoria: "Medición",
-    marca: "Fluke",
-    modelo: "117",
-    disponible: 0,
-    existente: 3
-  },
-  {
-    id: "INV-RED-0001",
-    foto: "/public/imagenes/analisador.webp",
-    nombre: "Analizador de redes portátil",
-    categoria: "Redes",
-    marca: "NetAlly",
-    modelo: "LinkRunner",
-    disponible: 2,
-    existente: 3
-  },
-  {
-    id: "INV-TRI-0006",
-    foto: "/public/imagenes/tripode.webp",
-    nombre: "Trípode profesional Manfrotto",
-    categoria: "Audiovisual",
-    marca: "Manfrotto",
-    modelo: "MT055",
-    disponible: 4,
-    existente: 5
-  },
-  {
-    id: "INV-FUE-0031",
-    foto: "/public/imagenes/fuente.jpg",
-    nombre: "Fuente de poder regulable",
-    categoria: "Lab. de física",
-    marca: "Korad",
-    modelo: "KA3005P",
-    disponible: 3,
-    existente: 4
-  },
-  {
-    id: "INV-LAP-0050",
-    foto: "/public/imagenes/laptop.webp",
-    nombre: "Laptop Dell Latitude 5420",
-    categoria: "Cómputo",
-    marca: "Dell",
-    modelo: "Latitude 5420",
-    disponible: 5,
-    existente: 5
-  },
-  {
-    id: "INV-PRO-0060",
-    foto: "/public/imagenes/proyector.jpg",
-    nombre: "Proyector Epson PowerLite X49",
-    categoria: "Audiovisual",
-    marca: "Epson",
-    modelo: "PowerLite X49",
-    disponible: 1,
-    existente: 4
-  }
-];
+import { cargarCatalogo } from '../../api.js';
 
 const CATEGORIAS_DEFINIDAS = [
   { id: "robotica", valor: "Robotica", label: "Robótica" },
@@ -160,23 +56,28 @@ function Catalogo() {
   // Paginación actual
   const [paginaActual, setPaginaActual] = useState(1);
 
+  const [productos, setProductos] = useState([]);
+  const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(true);
+
   useEffect(() => {
-    window.CATALOGO_PRODUCTOS = CATALOGO_PRODUCTOS;
-    return () => {
-      delete window.CATALOGO_PRODUCTOS;
-    };
+    const peticion = new AbortController();
+    cargarCatalogo(peticion.signal).then(setProductos)
+      .catch((e) => { if (!peticion.signal.aborted) setError(e.message); })
+      .finally(() => { if (!peticion.signal.aborted) setCargando(false); });
+    return () => peticion.abort();
   }, []);
 
   // Requisito 4: Conteo dinámico de productos por categoría
   const conteoPorCategoria = useMemo(() => {
     const conteos = {};
     CATEGORIAS_DEFINIDAS.forEach((cat) => {
-      conteos[cat.valor] = CATALOGO_PRODUCTOS.filter((prod) =>
+      conteos[cat.valor] = productos.filter((prod) =>
         coincideCategoria(prod.categoria, cat.valor)
       ).length;
     });
     return conteos;
-  }, []);
+  }, [productos]);
 
   // Manejo de checkboxes de categoría en el Aside
   const handleToggleCategoria = (valor) => {
@@ -250,7 +151,7 @@ function Catalogo() {
 
   // Filtrado de productos
   const productosFiltrados = useMemo(() => {
-    return CATALOGO_PRODUCTOS.filter((prod) => {
+    return productos.filter((prod) => {
       // 1. Filtro por buscador superior
       if (busqueda.trim() !== "") {
         const query = normalizar(busqueda);
@@ -284,7 +185,7 @@ function Catalogo() {
 
       return true;
     });
-  }, [filtrosAplicados, busqueda]);
+  }, [filtrosAplicados, busqueda, productos]);
 
   // Requisito 5: Texto de resumen en el <p> de .catalogo
   const cantidadLibres = useMemo(() => {
@@ -476,7 +377,7 @@ function Catalogo() {
           <section className="inventario">
             {totalItems === 0 ? (
               <p className="sin_resultados">
-                No se encontraron equipos disponibles con los filtros seleccionados.
+                {cargando ? "Cargando equipos…" : error || "No se encontraron equipos con los filtros seleccionados."}
               </p>
             ) : (
               productosEnPagina.map((prod) => (

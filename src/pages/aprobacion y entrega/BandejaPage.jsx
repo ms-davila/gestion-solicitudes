@@ -1,96 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-// Datos de ejemplo de la bandeja.
-// Se exportan para que LayoutEncargado pueda calcular su contador.
-export const SOLICITUDES = [
-  {
-    id: 1,
-    solicitante: "Renzo Mendoza Cárdenas",
-    carrera: "Ing. Electrónica · 6.º",
-    equipo: "Osciloscopio TBS1052B",
-    fechas: "16/09 → 21/09/2026",
-    motivo: "Práctica calificada 3 de circuitos",
-    antiguedad: "hace 2 h",
-    estado: "enviada",
-  },
-  {
-    id: 2,
-    solicitante: "Alejandra Huamán Solís",
-    deuda: 60,
-    equipo: "Cámara Canon EOS 90D",
-    fechas: "17/09 → 22/09/2026",
-    motivo: "Registro fotográfico del taller",
-    antiguedad: "hace 5 h",
-    estado: "enviada",
-  },
-  {
-    id: 3,
-    solicitante: "Diego Salcedo Vera",
-    carrera: "Ing. Industrial · 8.º",
-    equipo: "Kit de robótica Arduino Mega",
-    fechas: "18/09 → 25/09/2026",
-    motivo: "Prototipo del proyecto integrador",
-    antiguedad: "hace 1 d",
-    estado: "enviada",
-  },
-  {
-    id: 4,
-    solicitante: "Fabiana Loayza Ramos",
-    carrera: "Comunicación · 5.º",
-    equipo: "Trípode Manfrotto MT055",
-    fechas: "16/09 → 18/09/2026",
-    motivo: "Grabación del cortometraje",
-    antiguedad: "hace 1 d",
-    estado: "enviada",
-  },
-  {
-    id: 5,
-    solicitante: "Mateo Chávez Ríos",
-    carrera: "Ing. de Sistemas · 7.º",
-    equipo: "Analizador de redes portátil",
-    fechas: "19/09 → 23/09/2026",
-    motivo: "Certificación de cableado del lab.",
-    antiguedad: "hace 2 d",
-    estado: "aprobada",
-  },
-  {
-    id: 6,
-    solicitante: "Lucía Paredes Ynga",
-    carrera: "Ing. Electrónica · 9.º",
-    equipo: "Multímetro Fluke 117",
-    fechas: "15/09 → 19/09/2026",
-    motivo: "Mediciones de la tesis",
-    antiguedad: "hace 3 d",
-    estado: "aprobada",
-  },
-  {
-    id: 7,
-    solicitante: "Camila Quispe Andrade",
-    deuda: 45,
-    equipo: "Tableta gráfica Wacom Intuos",
-    fechas: "10/09 → 14/09/2026",
-    motivo: "Entrega del curso de dibujo",
-    antiguedad: "hace 6 d",
-    estado: "rechazada",
-  },
-];
-
-// Unidades simuladas para el modal de aprobación.
-const UNIDADES = [
-  {
-    codigo: "INV-OSC-0042",
-    ubicacion: "Almacén H-102 · anaquel 3",
-  },
-  {
-    codigo: "INV-OSC-0043",
-    ubicacion: "Almacén H-102 · anaquel 3",
-  },
-  {
-    codigo: "INV-OSC-0046",
-    ubicacion: "Almacén N-005",
-  },
-];
+import { api } from '../../api.js';
 
 const ETIQUETA_ESTADO = {
   enviada: "Enviada",
@@ -105,22 +16,46 @@ export default function BandejaPage() {
     document.title = "Bandeja de solicitudes · Almacén de Equipos";
   }, []);
 
-  // CONTADORES AUTOMÁTICOS
-  const totalSolicitudes = SOLICITUDES.length;
+  const [solicitudes, setSolicitudes] = useState([]);
+  const [error, setError] = useState('');
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const peticion = new AbortController();
+    const opciones = { signal: peticion.signal };
+    Promise.all([api('/solicitudes', opciones), api('/usuarios', opciones), api('/equipos', opciones)])
+      .then(([filas, usuarios, equipos]) => setSolicitudes(filas.map(s => {
+        const usuario = usuarios.find(u => u.id === s.estudianteId);
+        return { ...s, solicitante: usuario?.nombre || s.estudianteId, carrera: usuario?.carrera,
+          deuda: Number(usuario?.deuda || 0), equipo: equipos.find(e => e.id === s.equipoId)?.nombre || s.equipoId,
+          fechas: [s.fechaInicio, s.fechaFin].join(' → '), antiguedad: s.creadoEn };
+      }))).catch(e => { if (!peticion.signal.aborted) setError(e.message); });
+    return () => peticion.abort();
+  }, [revision]);
 
-  const enviadas = SOLICITUDES.filter(
+  async function resolver(accion, body) {
+    try {
+      await api('/solicitudes/' + encodeURIComponent(modal.solicitud.id) + '/' + accion, { method: 'PATCH', body });
+      setError('');
+      setModal(null);
+      window.dispatchEvent(new Event('solicitud-modificada'));
+      setRevision(n => n + 1);
+    } catch (e) { setError(e.message); setModal(null); }
+  }
+  const totalSolicitudes = solicitudes.length;
+
+  const enviadas = solicitudes.filter(
     (s) => s.estado === "enviada"
   ).length;
 
-  const aprobadas = SOLICITUDES.filter(
+  const aprobadas = solicitudes.filter(
     (s) => s.estado === "aprobada"
   ).length;
 
-  const rechazadas = SOLICITUDES.filter(
+  const rechazadas = solicitudes.filter(
     (s) => s.estado === "rechazada"
   ).length;
 
-  const solicitudesConDeuda = SOLICITUDES.filter(
+  const solicitudesConDeuda = solicitudes.filter(
     (s) => Number(s.deuda) > 0
   );
 
@@ -139,16 +74,17 @@ export default function BandejaPage() {
     });
   };
 
-  const aprobar = (solicitud) => {
-    setModal({
-      tipo: solicitud.deuda ? "sin-unidades" : "aprobar",
-      solicitud,
-    });
+  const aprobar = async (solicitud) => {
+    try {
+      const { equipoId, fechaInicio, fechaFin } = solicitud;
+      const unidades = await api('/solicitudes/unidades-libres?' + new URLSearchParams({ equipoId, fechaInicio, fechaFin }));
+      setModal({ tipo: unidades.length && !solicitud.deuda ? 'aprobar' : 'sin-unidades', solicitud, unidades });
+    } catch (e) { setError(e.message); }
   };
 
   return (
     <>
-      {/* ENCABEZADO */}
+      {error && <p role="alert">{error}</p>}
       <div className="encabezado-pantalla">
         <div>
           <h1 className="titulo-pantalla">
@@ -290,7 +226,7 @@ export default function BandejaPage() {
           </thead>
 
           <tbody>
-            {SOLICITUDES.map((solicitud) => (
+            {solicitudes.map((solicitud) => (
               <FilaSolicitud
                 key={solicitud.id}
                 s={solicitud}
@@ -317,7 +253,7 @@ export default function BandejaPage() {
 
       {/* MODALES */}
       {modal?.tipo === "aprobar" && (
-        <ModalAprobar
+        <ModalAprobar unidades={modal.unidades} onGuardar={body => resolver("aprobar", body)}
           solicitud={modal.solicitud}
           onCerrar={cerrar}
         />
@@ -332,7 +268,7 @@ export default function BandejaPage() {
       )}
 
       {modal?.tipo === "rechazar" && (
-        <ModalRechazar onCerrar={cerrar} />
+        <ModalRechazar onGuardar={body => resolver("rechazar", body)} onCerrar={cerrar} />
       )}
     </>
   );
@@ -372,12 +308,12 @@ function FilaSolicitud({ s, onAprobar, onRechazar }) {
 
       <td>
         <span className={`badge badge--${s.estado}`}>
-          {ETIQUETA_ESTADO[s.estado]}
+          {ETIQUETA_ESTADO[s.estado] || s.estado}
         </span>
       </td>
 
       <td className="tabla__acciones">
-        {s.estado === "enviada" && (
+        {["enviada", "lista_espera"].includes(s.estado) && (
           <>
             <button
               type="button"
@@ -400,7 +336,7 @@ function FilaSolicitud({ s, onAprobar, onRechazar }) {
         {s.estado === "aprobada" && (
           <Link
             className="btn btn--secondary"
-            to="/entrega"
+            to={"/entrega?solicitud=" + encodeURIComponent(s.id)}
           >
             Registrar entrega
           </Link>
@@ -423,17 +359,15 @@ function FilaSolicitud({ s, onAprobar, onRechazar }) {
    MODAL: APROBAR SOLICITUD
    ========================================== */
 
-function ModalAprobar({ solicitud, onCerrar }) {
+function ModalAprobar({ solicitud, unidades, onGuardar, onCerrar }) {
   const [unidad, setUnidad] = useState(
-    UNIDADES[0].codigo
+    unidades[0].codigo
   );
 
   const enviar = (e) => {
     e.preventDefault();
 
-    // Simulación original.
-    // Aquí se conectará la aprobación real posteriormente.
-    onCerrar();
+    onGuardar({ unidadCodigo: unidad });
   };
 
   return (
@@ -470,7 +404,7 @@ function ModalAprobar({ solicitud, onCerrar }) {
               Asigna una unidad
             </legend>
 
-            {UNIDADES.map((u) => (
+            {unidades.map((u) => (
               <label
                 className="opcion-unidad"
                 key={u.codigo}
@@ -605,13 +539,11 @@ function ModalSinUnidades({
    MODAL: RECHAZAR SOLICITUD
    ========================================== */
 
-function ModalRechazar({ onCerrar }) {
+function ModalRechazar({ onGuardar, onCerrar }) {
   const enviar = (e) => {
     e.preventDefault();
 
-    // Simulación original.
-    // Aquí se conectará el rechazo real posteriormente.
-    onCerrar();
+    onGuardar({ motivo: [e.currentTarget.querySelector('select').value, e.currentTarget.querySelector('textarea').value].join(' · ') });
   };
 
   return (

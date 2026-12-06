@@ -1,5 +1,4 @@
 import { Outlet } from "react-router-dom";
-import { SOLICITUDES } from "./BandejaPage.jsx";
 
 import "../../styles/aprobacion y entrega/base.css";
 import "../../styles/aprobacion y entrega/layout.css";
@@ -12,11 +11,6 @@ import HeaderEncargado from "../../components/compartidos/HeaderEncargado.jsx";
 
 export default function LayoutEncargado() {
   const { nombreCorto, iniciales } = useIdentidad();
-
-  // Solicitudes pendientes para la cabecera superior
-  const solicitudesPendientes = SOLICITUDES.filter(
-    (solicitud) => solicitud.estado === "enviada"
-  ).length;
 
   return (
     <div className="pagina">
@@ -38,7 +32,7 @@ export default function LayoutEncargado() {
       {/* PIE DE PÁGINA */}
       <footer className="footer">
         <p>
-          Almacén de Equipos · Panel del encargado ·
+          Almacén de Equipos ·
           Almacén H-102
         </p>
 

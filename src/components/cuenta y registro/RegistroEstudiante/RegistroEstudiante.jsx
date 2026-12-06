@@ -7,13 +7,13 @@ import Campo from '../../cuenta y registro/Campo/Campo.jsx';
 import Aviso from '../../cuenta y registro/Aviso/Aviso.jsx';
 
 const FORM_VACIO = {
-    nombres: '', apellidos: '', carrera: '', ciclo: '',
+    nombres: '', apellidos: '', codigo: '', carrera: '', ciclo: '',
     correo: '', clave: '', clave2: '', acepto: false,
 };
 
 const RegistroEstudiante = () => {
 
-    const { create, existeCorreo } = useUsuario();
+    const { create } = useUsuario();
     const navigate = useNavigate();
 
     const [form, setForm] = useState(FORM_VACIO);   
@@ -26,13 +26,15 @@ const RegistroEstudiante = () => {
         setForm({ ...form, [name]: value });
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
+        if (creada) return;
         const correo = form.correo.trim().toLowerCase();
 
         const nuevos = {};
         if (form.nombres.trim() === '') nuevos.nombres = 'Los nombres son obligatorios.';
         if (form.apellidos.trim() === '') nuevos.apellidos = 'Los apellidos son obligatorios.';
+        if (!form.codigo.trim()) nuevos.codigo = 'Ingresa tu código de estudiante.';
         if (form.carrera === '') nuevos.carrera = 'Elige tu carrera.';
         if (form.ciclo === '') nuevos.ciclo = 'Elige tu ciclo.';
         if (!correo.endsWith('@aloe.ulima.edu.pe')) nuevos.correo = 'Debe terminar en @aloe.ulima.edu.pe';
@@ -47,18 +49,13 @@ const RegistroEstudiante = () => {
             return;
         }
 
-        if (existeCorreo(correo)) {
-            setAviso({
-                clase: 'alerta-roja',
-                contenido: <>Ya existe una cuenta con el correo <span className="codigo">{correo}</span>. Inicia sesión o recupera tu contraseña.</>,
-            });
-            return;
-        }
-
-        create({
+        setCreada(true);
+        try {
+            await create({
             rol: 'estudiante',
             nombres: form.nombres.trim(),
             apellidos: form.apellidos.trim(),
+            codigo: form.codigo.trim(),
             carrera: form.carrera,
             ciclo: form.ciclo,
             correo: correo,
@@ -68,19 +65,19 @@ const RegistroEstudiante = () => {
             retrasos: 0,
             deuda: 0,
             motivoDeuda: '',
-        });
-        setCreada(true);
-        setAviso({
-            clase: 'alerta-verde',
-            contenido: <><b>✓ Cuenta creada.</b> Enviamos un enlace de verificación a <span className="codigo">{correo}</span>. Válido por 24 horas.</>,
-        });
-        setTimeout(() => navigate('/mi-cuenta'), 2000);
+            });
+            navigate('/login');
+        } catch (error) {
+            setCreada(false);
+            setErrores(error.campos || {});
+            setAviso({ clase: 'alerta-roja', contenido: error.message });
+        }
     };
 
     return (
         <main>
             <h1>Crea tu cuenta de estudiante</h1>
-            <p className="texto-ayuda">Solo se admiten correos @aloe.ulima.edu.pe. La cuenta se activa con el enlace de verificación.</p>
+            <p className="texto-ayuda">Solo se admiten correos @aloe.ulima.edu.pe.</p>
 
             <form className="tarjeta" onSubmit={handleSubmit}>
                 <h3 className="subtitulo-seccion">DATOS PERSONALES</h3>
@@ -90,6 +87,7 @@ const RegistroEstudiante = () => {
                     <Campo etiqueta="APELLIDOS" nombre="apellidos" valor={form.apellidos} onChange={handleChange} error={errores.apellidos} placeholder="Mendoza Cárdenas" />
                 </div>
                 <div className="fila-dos">
+                <Campo etiqueta="CÓDIGO DE ESTUDIANTE" nombre="codigo" valor={form.codigo} onChange={handleChange} error={errores.codigo} />
                     <Campo etiqueta="CARRERA" nombre="carrera" valor={form.carrera} onChange={handleChange} error={errores.carrera} opciones={CARRERAS} />
                     <Campo etiqueta="CICLO" nombre="ciclo" valor={form.ciclo} onChange={handleChange} error={errores.ciclo} opciones={CICLOS} />
                 </div>

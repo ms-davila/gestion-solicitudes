@@ -7,7 +7,9 @@ import { useUsuario } from '../cuenta y registro/context/UsuarioContext.jsx';
 // - rol no permitido    -> /403
 // - 'publico' en roles  -> también deja pasar al visitante sin sesión
 export default function RutaProtegida({ roles }) {
-  const { usuarioSesion } = useUsuario();
+  const { usuarioSesion, cargandoSesion } = useUsuario();
+
+  if (cargandoSesion) return <p role="status">Comprobando sesión…</p>;
 
   if (!usuarioSesion) {
     if (roles.includes('publico')) return <Outlet />;

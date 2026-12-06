@@ -1,43 +1,26 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "../../styles/reservas/ListaEspera.css";
 
 import HeaderEncargado from "../compartidos/HeaderEncargado.jsx";
 import MenuLateral from "../compartidos/MenuLateral.jsx";
 
+import { api } from "../../api.js";
+
 function ListaEspera() {
-  const [reservas] = useState(() => {
-    try {
-      const guardadas = JSON.parse(
-        localStorage.getItem("reservasH6") || "[]"
-      );
-      return Array.isArray(guardadas) ? guardadas : [];
-    } catch {
-      return [];
-    }
-  });
+  const [listaEspera, setListaEspera] = useState([]);
+  const [error, setError] = useState('');
 
-  const listaEspera = reservas
-    .filter((reserva) => reserva.estado === "En espera")
-    .sort((a, b) => Number(a.id) - Number(b.id));
-
+  useEffect(() => {
+    const peticion = new AbortController();
+    api('/reservas/lista-espera', { signal: peticion.signal }).then(setListaEspera)
+      .catch((e) => { if (!peticion.signal.aborted) setError(e.message); });
+    return () => peticion.abort();
+  }, []);
   function formatearFecha(fecha) {
     if (!fecha) return "—";
 
     const [anio, mes, dia] = fecha.split("-");
     return `${dia}/${mes}/${anio}`;
-  }
-
-  function calcularPosicion(reservaActual) {
-    const anteriores = listaEspera.filter((reserva) => {
-      return (
-        reserva.equipoId === reservaActual.equipoId &&
-        Number(reserva.id) < Number(reservaActual.id) &&
-        reserva.inicio <= reservaActual.fin &&
-        reserva.fin >= reservaActual.inicio
-      );
-    });
-
-    return anteriores.length + 1;
   }
 
   return (
@@ -58,6 +41,7 @@ function ListaEspera() {
           </div>
 
           <section className="espera-tarjeta">
+            {error && <p role="alert">{error}</p>}
             <h2>Reservas en espera ({listaEspera.length})</h2>
 
             <div className="espera-tabla-contenedor">
@@ -88,7 +72,7 @@ function ListaEspera() {
                         </td>
                         <td>
                           <span className="espera-posicion">
-                            {calcularPosicion(reserva)}
+                            {reserva.posicion}
                           </span>
                         </td>
                       </tr>

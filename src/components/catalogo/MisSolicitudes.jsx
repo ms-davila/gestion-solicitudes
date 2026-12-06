@@ -4,78 +4,18 @@ import "../../styles/catalogo/missolicitudes.css";
 import useIdentidad from "../useIdentidad.js";
 import HeaderEstudiante from "../compartidos/HeaderEstudiante.jsx";
 
-// =============================================================================
-// DATASET INICIAL DE SOLICITUDES
-// =============================================================================
-const SOLICITUDES_INICIALES = [
-  {
-    id: 1,
-    nombreEquipo: "Osciloscopio TBS1052B",
-    curso: "IN324 Laboratorio de Circuitos",
-    fechas: "16/09/2026 → 21/09/2026",
-    unidadAsignada: "Pendiente de asignar",
-    estado: "aprobado",
-    accion: "retirar solicitud"
-  },
-  {
-    id: 2,
-    nombreEquipo: "Kit de robótica Arduino Mega",
-    curso: "IN401 Proyecto Integrador",
-    fechas: "18/09/2026 → 25/09/2026",
-    unidadAsignada: "Pendiente de asignar",
-    estado: "enviada",
-    accion: "retirar solicitud"
-  },
-  {
-    id: 3,
-    nombreEquipo: "Cámara Canon EOS 90D",
-    curso: "CO210 Fotografía Documental",
-    fechas: "15/09/2026 → 19/09/2026",
-    unidadAsignada: "INV-CAM-0009",
-    estado: "aprobada",
-    accion: "ver detalle"
-  },
-  {
-    id: 4,
-    nombreEquipo: "Multímetro Fluke 117",
-    curso: "IN324 Laboratorio de Circuitos",
-    fechas: "08/09/2026 → 12/09/2026",
-    unidadAsignada: "INV-MUL-0021",
-    estado: "entregada",
-    accion: "ver constancia"
-  },
-  {
-    id: 5,
-    nombreEquipo: "Tableta gráfica Wacom Intuos",
-    curso: "DI105 Dibujo Digital",
-    fechas: "01/09/2026 → 05/09/2026",
-    unidadAsignada: "INV-TAB-0004",
-    estado: "devuelta",
-    accion: "ver detalle"
-  },
-  {
-    id: 6,
-    nombreEquipo: "Analizador de redes portátil",
-    curso: "IN352 Redes y Comunicaciones",
-    fechas: "27/08/2026 → 03/09/2026",
-    unidadAsignada: "—",
-    estado: "rechazada",
-    accion: "ver motivo"
-  },
-  {
-    id: 7,
-    nombreEquipo: "Trípode Manfrotto MT055",
-    curso: "CO210 Fotografía Documental",
-    fechas: "18/08/2026 → 22/08/2026",
-    unidadAsignada: "INV-TRI-0007",
-    estado: "devuelta",
-    accion: "ver detalle"
-  }
-];
+import { api } from "../../api.js";
 
-// =============================================================================
-// FUNCIONES AUXILIARES DE FECHAS Y TEXTO
-// =============================================================================
+function adaptarSolicitud(sol, nombreEquipo) {
+  return {
+    ...sol,
+    nombreEquipo,
+    fechas: `${ymdToDmy(sol.fechaInicio)} → ${ymdToDmy(sol.fechaFin)}`,
+    unidadAsignada: sol.unidadCodigo || 'Pendiente de asignar',
+    accion: ['enviada', 'lista_espera'].includes(sol.estado) ? 'retirar solicitud'
+      : sol.codigoPrestamo ? 'ver constancia' : sol.estado === 'rechazada' ? 'ver motivo' : 'ver detalle',
+  };
+}
 function dmyToYmd(dmy) {
   if (!dmy) return "";
   dmy = dmy.trim();
@@ -137,51 +77,20 @@ function normalizarAccion(accion) {
 
 function MisSolicitudes() {
   const { rol, nombreCorto, paginaCuenta } = useIdentidad();
-  // Lista de solicitudes con persistencia en localStorage
-  const [solicitudes, setSolicitudes] = useState(() => {
-    try {
-      const guardadas = localStorage.getItem("solicitudes_catalogo");
-      return guardadas ? JSON.parse(guardadas) : SOLICITUDES_INICIALES;
-    } catch {
-      return SOLICITUDES_INICIALES;
-    }
-  });
+  const [solicitudes, setSolicitudes] = useState([]);
+  const [error, setError] = useState('');
 
-  // Requisito 1: Función para añadir filas en la tabla
   useEffect(() => {
-    const handleAnadir = (nombreEquipo, curso, fechas, unidadAsignada, estado, accion) => {
-      const nueva = {
-        id: Date.now(),
-        nombreEquipo: nombreEquipo || "Equipo sin nombre",
-        curso: curso || "",
-        fechas: fechas || "01/01/2026 → 05/01/2026",
-        unidadAsignada: unidadAsignada || "Pendiente de asignar",
-        estado: estado || "enviada",
-        accion: accion || "retirar solicitud"
-      };
-      setSolicitudes((prev) => {
-        const actualizadas = [nueva, ...prev];
-        try {
-          localStorage.setItem("solicitudes_catalogo", JSON.stringify(actualizadas));
-        } catch {
-          // ignore storage errors
-        }
-        return actualizadas;
-      });
-      return nueva;
-    };
-
-    window.añadirFilaTabla = handleAnadir;
-    window.anadirFilaTabla = handleAnadir;
-    window.agregarFilaTabla = handleAnadir;
-
-    return () => {
-      delete window.añadirFilaTabla;
-      delete window.anadirFilaTabla;
-      delete window.agregarFilaTabla;
-    };
+    const peticion = new AbortController();
+    const opciones = { signal: peticion.signal };
+    Promise.all([api('/solicitudes', opciones), api('/equipos', opciones)])
+      .then(([filas, equipos]) => {
+        const nombres = new Map(equipos.map((e) => [e.id, e.nombre]));
+        setSolicitudes(filas.map((s) => adaptarSolicitud(s, nombres.get(s.equipoId) || s.equipoId)));
+      })
+      .catch((e) => { if (!peticion.signal.aborted) setError(e.message); });
+    return () => peticion.abort();
   }, []);
-
   // Requisito 2: Filtros interactivos por select "estado" y rango de fechas
   const [filtroEstado, setFiltroEstado] = useState("todos");
   const [fechaInicio, setFechaInicio] = useState("");
@@ -269,28 +178,25 @@ function MisSolicitudes() {
   }, [solicitudes, filtroEstado, fechaInicio, fechaFin, busqueda]);
 
   // Requisito 1: Manejo de acciones
-  const handleAccion = (sol, e) => {
+  const handleAccion = async (sol, e) => {
     e.preventDefault();
-    const { esRetirar } = normalizarAccion(sol.accion);
-
-    if (esRetirar) {
-      // Retirar solicitud: muestra alerta de confirmación y elimina la fila
-      const confirmar = window.confirm("¿Está seguro de que desea retirar esta solicitud?");
-      if (confirmar) {
-        const nuevasSolicitudes = solicitudes.filter((item) => item !== sol);
-        setSolicitudes(nuevasSolicitudes);
-        localStorage.setItem("solicitudes_catalogo", JSON.stringify(nuevasSolicitudes));
-      }
-    } else {
-      // Las otras acciones: alerta con lorem ipsum
-      alert(
-        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
-      );
+    if (!normalizarAccion(sol.accion).esRetirar) {
+      alert([sol.codigoPrestamo, sol.nombreEquipo, sol.fechas, sol.unidadCodigo,
+        sol.motivoResolucion, ...(sol.accesoriosEntregados || [])].filter(Boolean).join('\n'));
+      return;
+    }
+    if (!window.confirm('¿Deseas retirar esta solicitud?')) return;
+    try {
+      const actualizada = await api(`/solicitudes/${encodeURIComponent(sol.id)}/cancelar`, { method: 'PATCH' });
+      setSolicitudes((filas) => filas.map((s) => s.id === sol.id ? adaptarSolicitud(actualizada, sol.nombreEquipo) : s));
+      setError('');
+    } catch (error) {
+      setError(error.message);
     }
   };
-
   return (
     <div className="solicitudes-page">
+      {error && <p role="alert">{error}</p>}
       {/* HEADER */}
       <HeaderEstudiante
         busqueda={busqueda}

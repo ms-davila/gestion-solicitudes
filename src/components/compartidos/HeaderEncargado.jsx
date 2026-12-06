@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import useIdentidad from "../useIdentidad.js";
 import BotonSalir from "./BotonSalir.jsx";
-import { SOLICITUDES } from "../../pages/aprobacion y entrega/BandejaPage.jsx";
+import useContadores from "./useContadores.js";
 import "./HeaderEncargado.css";
 
 export default function HeaderEncargado({
@@ -10,9 +10,7 @@ export default function HeaderEncargado({
 }) {
   const { nombreCorto, iniciales } = useIdentidad();
 
-  const solicitudesPendientes = SOLICITUDES.filter(
-    (solicitud) => solicitud.estado === "enviada"
-  ).length;
+  const { pendientes: solicitudesPendientes } = useContadores();
 
   return (
     <header className="header-encargado">

@@ -1,20 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useUsuario } from "../cuenta y registro/context/UsuarioContext.jsx";
+import { api, cargarCatalogo } from "../../api.js";
 import HeaderEstudiante from "../compartidos/HeaderEstudiante.jsx";
 import ModalCancelacion from "./ModalCancelacion.jsx";
 import "../../styles/reservas/MisReservas.css";
 
 const DIAS_ANTICIPACION = 2;
-
-function leerReservas() {
-  try {
-    const datos = JSON.parse(localStorage.getItem("reservasH6") || "[]");
-    return Array.isArray(datos) ? datos : [];
-  } catch {
-    return [];
-  }
-}
 
 function diasHasta(fechaTexto) {
   const [anio, mes, dia] = fechaTexto.split("-").map(Number);
@@ -32,23 +23,20 @@ function diasHasta(fechaTexto) {
 
 function MisReservas() {
   const navigate = useNavigate();
-  const { usuarioSesion } = useUsuario();
-  const correoEstudiante = usuarioSesion?.correo || "";
 
-  const [reservas, setReservas] = useState(leerReservas);
+  const [reservas, setReservas] = useState([]);
   const [filtro, setFiltro] = useState("Todas");
   const [reservaSeleccionada, setReservaSeleccionada] = useState(null);
   const [mensaje, setMensaje] = useState("");
 
-  // Solo reservas de la sesión actual
-  const misReservas = reservas.filter(
-    (reserva) =>
-      correoEstudiante &&
-      reserva.estudianteCorreo === correoEstudiante
-  );
+  useEffect(() => {
+    const peticion = new AbortController();
+    api('/reservas', { signal: peticion.signal }).then(setReservas)
+      .catch((e) => { if (!peticion.signal.aborted) setMensaje(e.message); });
+    return () => peticion.abort();
+  }, []);
 
-  const reservasFiltradas = misReservas.filter(
-    (reserva) =>
+  const reservasFiltradas = reservas.filter(    (reserva) =>
       filtro === "Todas" || reserva.estado === filtro
   );
 
@@ -66,36 +54,18 @@ function MisReservas() {
     setReservaSeleccionada(null);
   }
 
-  function confirmarCancelacion() {
+  async function confirmarCancelacion() {
     if (!reservaSeleccionada) return;
-
-    const actuales = leerReservas();
-
-    const nuevasReservas = actuales.map((reserva) => {
-      if (
-        reserva.id === reservaSeleccionada.id &&
-        reserva.estudianteCorreo === correoEstudiante &&
-        ["Confirmada", "En espera"].includes(reserva.estado)
-      ) {
-        return {
-          ...reserva,
-          estado: "Cancelada",
-        };
-      }
-
-      return reserva;
-    });
-
-    localStorage.setItem(
-      "reservasH6",
-      JSON.stringify(nuevasReservas)
-    );
-
-    setReservas(nuevasReservas);
-    setReservaSeleccionada(null);
-    setMensaje("Reserva cancelada correctamente.");
+    try {
+      const actualizada = await api(`/reservas/${reservaSeleccionada.id}/cancelar`, { method: 'PATCH' });
+      setReservas((actuales) => actuales.map((r) => r.id === actualizada.id ? actualizada : r));
+      setMensaje('Reserva cancelada.');
+    } catch (error) {
+      setMensaje(error.message);
+    } finally {
+      setReservaSeleccionada(null);
+    }
   }
-
   function puedeSolicitar(reserva) {
     if (reserva.estado !== "Confirmada") return false;
     if (reserva.solicitudId) return false;
@@ -105,31 +75,16 @@ function MisReservas() {
     return dias >= 0 && dias <= DIAS_ANTICIPACION;
   }
 
-  function solicitarPrestamo(reserva) {
+  async function solicitarPrestamo(reserva) {
     if (!puedeSolicitar(reserva)) return;
-
-    navigate("/solicitarproducto", {
-      state: {
-        reserva: {
-          id: reserva.id,
-          equipoId: reserva.equipoId,
-          equipo: reserva.equipo,
-          inicio: reserva.inicio,
-          fin: reserva.fin,
-          estudianteCorreo: reserva.estudianteCorreo,
-        },
-        producto: {
-          id: reserva.equipoId,
-          nombre: reserva.equipo,
-          marca: "",
-          modelo: "",
-          disponible: 1,
-          existente: 1,
-        },
-      },
-    });
+    try {
+      const producto = (await cargarCatalogo()).find((equipo) => equipo.id === reserva.equipoId);
+      if (!producto) throw new Error('El equipo ya no está en el catálogo.');
+      navigate('/solicitarproducto', { state: { reserva, producto } });
+    } catch (error) {
+      setMensaje(error.message);
+    }
   }
-
   return (
     <div className="mis-page">
       <HeaderEstudiante />
@@ -264,9 +219,7 @@ function MisReservas() {
                 ) : (
                   <tr>
                     <td colSpan="5" className="mis-vacio">
-                      {correoEstudiante
-                        ? "No tienes reservas para mostrar."
-                        : "Inicia sesión para consultar tus reservas."}
+                      No tienes reservas para mostrar.
                     </td>
                   </tr>
                 )}

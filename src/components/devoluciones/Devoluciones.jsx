@@ -313,7 +313,7 @@ function Devoluciones() {
 
       {/* PIE DE PÁGINA */}
       <footer className="pie">
-        <span>Almacén de Equipos · Panel del encargado · Almacén H-102</span>
+        <span>Almacén de Equipos · Almacén H-102</span>
         <div className="pie-derecha">
           <span>Manual del encargado</span>
           <span>Soporte: sistemas@ulima.edu.pe</span>

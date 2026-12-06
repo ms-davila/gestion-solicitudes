@@ -275,7 +275,7 @@ export default function Usuarios() {
       {/* PIE DE PÁGINA */}
       <footer className="pie">
         <span>
-          Almacén de Equipos · Panel del encargado · Almacén H-102
+          Almacén de Equipos · Almacén H-102
         </span>
 
         <div className="pie-derecha">

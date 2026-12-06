@@ -7,12 +7,12 @@ import Campo from '../Campo/Campo.jsx';
 import Aviso from '../Aviso/Aviso.jsx';
 
 const FORM_VACIO = {
-    nombres: '', apellidos: '', correo: '', clave: '', clave2: '', almacen: '', anexo: '',
+    nombres: '', apellidos: '', correo: '', clave: '', clave2: '', almacen: '', anexo: '', invitacion: '',
 };
 
 const RegistroEncargado = () => {
 
-    const { create, existeCorreo } = useUsuario();
+    const { create } = useUsuario();
     const navigate = useNavigate();
 
     const [form, setForm] = useState(FORM_VACIO);
@@ -25,8 +25,9 @@ const RegistroEncargado = () => {
         setForm({ ...form, [name]: value });
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
+        if (creada) return;
         const correo = form.correo.trim().toLowerCase();
   
         const nuevos = {};
@@ -47,40 +48,34 @@ const RegistroEncargado = () => {
         }
 
   
-        if (existeCorreo(correo)) {
-            setAviso({
-                clase: 'alerta-roja',
-                contenido: <>Ya existe una cuenta con el correo <span className="codigo">{correo}</span>. Inicia sesión o recupera tu contraseña.</>,
-            });
-            return;
-        }
-
-      
-        create({
+        setCreada(true);
+        try {
+            await create({
             rol: 'encargado',
             nombres: form.nombres.trim(),
             apellidos: form.apellidos.trim(),
             correo: correo,
             clave: form.clave,
             almacen: form.almacen,
-            anexo: form.anexo.trim(),
+            invitacion: form.invitacion,
             estado: 'Pendiente de aprobación',
             deuda: 0,
-        });
-        setCreada(true);
-        setAviso({
-            clase: 'alerta-verde',
-            contenido: <><b>✓ Cuenta creada.</b> Quedó en estado «Pendiente de aprobación» hasta que el jefe de laboratorio la apruebe.</>,
-        });
-        setTimeout(() => navigate('/inventario'), 2000);
+            });
+            navigate('/login');
+        } catch (error) {
+            setCreada(false);
+            setErrores(error.campos || {});
+            setAviso({ clase: 'alerta-roja', contenido: error.message });
+        }
     };
 
     return (
         <main>
             <h1>Registro de encargado de almacén</h1>
-            <p className="texto-ayuda">El alta queda pendiente hasta que el jefe de laboratorio la apruebe. Solo se admiten correos @ulima.edu.pe del personal.</p>
+            <p className="texto-ayuda">Se requiere correo institucional y un código de alta proporcionado por el equipo.</p>
 
             <form className="tarjeta" onSubmit={handleSubmit}>
+                <Campo etiqueta="CÓDIGO DE ALTA" tipo="password" nombre="invitacion" valor={form.invitacion} onChange={handleChange} error={errores.invitacion} />
                 <h3 className="subtitulo-seccion">DATOS PERSONALES</h3>
                 <hr />
                 <div className="fila-dos">

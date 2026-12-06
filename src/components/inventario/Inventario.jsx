@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { api } from "../../api.js";
 
 import "../../styles/inventario/inventario.css";
 
@@ -7,13 +8,14 @@ import HeaderEncargado from "../compartidos/HeaderEncargado.jsx";
 
 const LEGACY_SCRIPTS = [
   "/legacy/js/data.js",
-  "/legacy/js/storage.js",
+
   "/legacy/js/inventory.js",
   "/legacy/js/app.js",
 ];
 
 export default function Inventario() {
   useEffect(() => {
+    const peticion = new AbortController();
     let cancelado = false;
 
     const original = document.addEventListener;
@@ -33,6 +35,8 @@ export default function Inventario() {
           })
         );
 
+        const consultar = (ruta, opciones) => api(ruta, { ...opciones, signal: peticion.signal });
+        const [equipos, unidades] = await Promise.all([consultar("/equipos"), consultar("/unidades")]);
         if (cancelado) return;
 
         document.addEventListener = function (
@@ -51,25 +55,26 @@ export default function Inventario() {
         };
 
         try {
-          new Function(textos.join("\n;\n"))();
+          new Function("consultar", "equipos", "unidades", textos.join("\n;\n"))(consultar, equipos, unidades);
         } finally {
           document.addEventListener = original;
         }
 
       } catch (error) {
-        console.error(error);
+        if (cancelado) return;
 
         const node = document.getElementById("avisos");
 
         if (node) {
           node.textContent =
-            "No se pudo iniciar el módulo de inventario. Revisa la consola.";
+            error.message;
         }
       }
     })();
 
     return () => {
       cancelado = true;
+      peticion.abort();
       document.addEventListener = original;
 
       registrados.forEach(([tipo, fn, opciones]) => {
@@ -118,7 +123,7 @@ export default function Inventario() {
 
       {/* PIE DE PÁGINA */}
       <footer>
-        Almacén de Equipos · Panel del encargado · Almacén H-102
+        Almacén de Equipos · Almacén H-102
 
         <div className="pie-derecha">
           <a
@@ -133,9 +138,7 @@ export default function Inventario() {
             Soporte: sistemas@ulima.edu.pe
           </span>
 
-          <button id="restaurar" type="button">
-            Restaurar datos
-          </button>
+          <button id="restaurar" type="button">Actualizar inventario</button>
         </div>
       </footer>
 

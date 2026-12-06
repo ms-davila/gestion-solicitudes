@@ -2,20 +2,15 @@ import { Fragment } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { MENU, esActivo } from "../../rutas.js";
-import { SOLICITUDES } from "../../pages/aprobacion y entrega/BandejaPage.jsx";
-import { GRUPOS } from "../../pages/aprobacion y entrega/VigentesPage.jsx";
+import useContadores from "./useContadores.js";
+
 
 import "./MenuLateral.css";
 
 export default function MenuLateral() {
   const { pathname } = useLocation();
 
-  const totalSolicitudes = SOLICITUDES.length;
-
-  const totalVigentes = GRUPOS.reduce(
-    (total, grupo) => total + grupo.filas.length,
-    0
-  );
+  const { pendientes: totalSolicitudes, vigentes: totalVigentes } = useContadores();
 
   const contadores = {
     solicitudes: totalSolicitudes,

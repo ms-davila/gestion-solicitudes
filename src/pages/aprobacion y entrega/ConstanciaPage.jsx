@@ -1,20 +1,28 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import "../../styles/aprobacion y entrega/base.css";
 import "../../styles/aprobacion y entrega/layout.css";
 import "../../styles/aprobacion y entrega/componentes.css";
 import "../../styles/aprobacion y entrega/historia4.css";
 
-const ACCESORIOS = [
-    { texto: '2 sondas de medición', entregado: 'Sí' },
-    { texto: 'Cable USB', entregado: 'Sí' },
-    { texto: 'Estuche rígido', entregado: 'No' },
-];
-
+import { api } from '../../api.js';
+import { useSearchParams } from 'react-router-dom';
 export default function ConstanciaPage() {
     useEffect(() => {
         document.title = 'Constancia de entrega · Almacén de Equipos';
     }, []);
 
+    const [params] = useSearchParams();
+    const id = params.get('solicitud');
+    const [sol, setSol] = useState(null);
+    const [error, setError] = useState('');
+    useEffect(() => {
+        if (!id) return;
+        const peticion = new AbortController();
+        api('/solicitudes/' + encodeURIComponent(id), { signal: peticion.signal }).then(setSol)
+            .catch(e => { if (!peticion.signal.aborted) setError(e.message); });
+        return () => peticion.abort();
+    }, [id]);
+    if (!id || !sol?.entrega) return <p>{error || (id && !sol ? 'Cargando…' : 'Selecciona un préstamo entregado para ver la constancia.')}</p>;
     return (
         <>
             <div className="encabezado-pantalla">
@@ -39,43 +47,33 @@ export default function ConstanciaPage() {
                 <dl className="constancia__datos">
                     <div className="constancia__dato">
                         <dt className="campo__etiqueta">Código de préstamo</dt>
-                        <dd className="codigo">PRE-2026-0318</dd>
+                        <dd className="codigo">{sol.codigoPrestamo}</dd>
                     </div>
 
                     <div className="constancia__dato">
                         <dt className="campo__etiqueta">Estudiante</dt>
                         <dd>
-                            Renzo Andrés Mendoza Cárdenas
-                            <span className="texto-auxiliar">
-                                Ing. Electrónica · 6.º ciclo · código <span className="codigo">20213456</span>
-                            </span>
-                        </dd>
+                            {sol.estudianteId}</dd>
                     </div>
 
                     <div className="constancia__dato">
                         <dt className="campo__etiqueta">Curso asociado</dt>
                         <dd>
-                            IN324 Laboratorio de Circuitos
-                            <span className="texto-auxiliar">Docente: Ing. Elena Rivas Talledo</span>
-                        </dd>
+                            {sol.curso}</dd>
                     </div>
 
                     <div className="constancia__dato">
                         <dt className="campo__etiqueta">Equipo y unidad</dt>
                         <dd>
-                            Osciloscopio Tektronix TBS1052B
-                            <span className="texto-auxiliar">
-                                <span className="codigo">INV-OSC-0042</span> · Almacén H-102
-                            </span>
-                        </dd>
+                            {sol.equipoId} · {sol.unidadCodigo}</dd>
                     </div>
 
                     <div className="constancia__dato">
                         <dt className="campo__etiqueta">Fechas</dt>
                         <dd>
-                            Entrega: <span className="codigo">16/09/2026 09:20</span>
+                            Entrega: <span className="codigo">{sol.entrega.fecha}</span>
                             <br />
-                            Devolución: <span className="codigo">21/09/2026 19:00</span>
+                            Devolución: <span className="codigo">{sol.fechaFin}</span>
                         </dd>
                     </div>
                 </dl>
@@ -90,10 +88,10 @@ export default function ConstanciaPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {ACCESORIOS.map((a) => (
-                                <tr key={a.texto}>
-                                    <td>{a.texto}</td>
-                                    <td>{a.entregado}</td>
+                            {sol.entrega.accesoriosEntregados.map((a) => (
+                                <tr key={a}>
+                                    <td>{a}</td>
+                                    <td>Sí</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -102,7 +100,7 @@ export default function ConstanciaPage() {
 
                 <p className="constancia__declaracion">
                     Declaro recibir el equipo en las condiciones descritas y me comprometo a devolverlo en la fecha pactada.
-                    El retraso genera una penalidad de S/ 15.00 por día y suspende nuevos préstamos.
+                    {sol.entrega.observaciones}
                 </p>
 
                 <div className="constancia__firmas">
