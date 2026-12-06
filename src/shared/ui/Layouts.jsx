@@ -29,7 +29,7 @@ function FooterInstitucional({ modoEncargado = false, ultimaSincronizacion }) {
           </>
         ) : (
           <>
-            <a href="#reglamento" onClick={(e) => e.preventDefault()}>Reglamento de préstamo</a>
+            <Link to="/reglamento">  Reglamento de préstamo</Link>
             <span>almacen.equipos@ulima.edu.pe</span>
             <span>Anexo 3120</span>
           </>

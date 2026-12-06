@@ -36,6 +36,7 @@ import MisReservasPage from './pages/reservas/MisReservasPage';
 import ListaEsperaPage from './pages/reservas/ListaEsperaPage';
 import { GraficoBarrasCSS } from './pages/hu7/GraficoBarrasCSS';
 import ManualEncargado from './pages/manual/ManualEncargado';
+import ReglamentoEstudiante from './pages/manual/ReglamentoEstudiante';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -214,6 +215,7 @@ function RutasAplicacion() {
           <Route path="/calendario/:equipoId" element={<CalendarioPage />} />
           <Route path="/calendario" element={<CalendarioPage />} />
           <Route path="/mis-reservas" element={<MisReservasPage />} />
+          <Route path="/reglamento" element={<ReglamentoEstudiante />} />
         </Route>
       </Route>
 
