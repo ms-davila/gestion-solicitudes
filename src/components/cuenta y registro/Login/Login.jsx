@@ -4,6 +4,7 @@ import { useUsuario } from '../context/UsuarioContext.jsx';
 import Campo from '../Campo/Campo.jsx';
 import Aviso from '../Aviso/Aviso.jsx';
 import fondoLogin from '../../../assets/fondop.png'; 
+import { Eye, EyeOff } from 'lucide-react';
 
 const Login = () => {
 
@@ -17,6 +18,7 @@ const Login = () => {
     const [errores, setErrores] = useState({});      
     const [aviso, setAviso] = useState(null);        
     const [ingresando, setIngresando] = useState(false);
+    const [mostrarClave, setMostrarClave] = useState(false);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -66,15 +68,51 @@ const Login = () => {
                             placeholder="tucorreo@aloe.ulima.edu.pe"
                             mono
                         />
-                        <Campo
-                            etiqueta="CONTRASEÑA"
-                            nombre="clave"
-                            tipo="password"
-                            valor={clave}
-                            onChange={e => setClave(e.target.value)}
-                            error={errores.clave}
-                            placeholder="••••••••"
-                        />
+                        <div className="grupo-campo">
+                            <label className="etiqueta-campo" htmlFor="login-clave">
+                                CONTRASEÑA
+                            </label>
+
+                            <div style={{ position: "relative" }}>
+                                <input
+                                    id="login-clave"
+                                    name="clave"
+                                    className="campo"
+                                    type={mostrarClave ? "text" : "password"}
+                                    value={clave}
+                                    onChange={e => setClave(e.target.value)}
+                                    placeholder="••••••••"
+                                    autoComplete="current-password"
+                                    style={{
+                                        width: "100%",
+                                        boxSizing: "border-box",
+                                        paddingRight: 44
+                                    }}
+                                />
+
+                                <button
+                                    type="button"
+                                    aria-label={mostrarClave ? "Ocultar contraseña" : "Mostrar contraseña"}
+                                    onClick={() => setMostrarClave(visible => !visible)}
+                                    style={{
+                                        position: "absolute",
+                                        top: 0,
+                                        right: 0,
+                                        height: "100%",
+                                        width: 40,
+                                        background: "transparent",
+                                        border: 0,
+                                        cursor: "pointer",
+                                    }}
+                                >
+                                    {mostrarClave ? <EyeOff size={15} /> : <Eye size={15} />}
+                                </button>
+                            </div>
+
+                            {errores.clave && (
+                                <span className="ayuda-error">{errores.clave}</span>
+                            )}
+                        </div>
 
                         <div className="fila-enlaces">
                             <label>

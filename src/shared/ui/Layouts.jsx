@@ -21,7 +21,7 @@ function FooterInstitucional({ modoEncargado = false, ultimaSincronizacion }) {
       <div className="layout-footer-links">
         {modoEncargado ? (
           <>
-            <a href="#manual" onClick={(e) => e.preventDefault()}>Manual del encargado</a>
+            <Link to="/encargado/manual">  Manual del encargado</Link>
             <span>Soporte: sistemas@ulima.edu.pe</span>
             <span className="codigo-mono">
               Última sincronización: {ultimaSincronizacion || new Date().toLocaleTimeString()}
@@ -212,7 +212,6 @@ export function LayoutEncargado({ usuario, contadores = {}, ultimaSincronizacion
             <span className="layout-logo-cuadro layout-logo-cuadro--encargado" aria-hidden="true" />
             <span>Almacén de Equipos</span>
           </Link>
-          <span className="layout-badge-panel">Panel del encargado</span>
         </div>
 
         <form onSubmit={manejarBuscar} className="layout-buscador" role="search">

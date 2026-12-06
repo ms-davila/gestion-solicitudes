@@ -18,7 +18,7 @@ export default function EquipoFormPage() {
     marca: existente?.marca || "",
     modelo: existente?.modelo || "",
     descripcion: existente?.descripcion || "",
-    imagenUrl: existente?.imagenUrl || "/imagenes/osciloscopio.webp",
+    imagenUrl: existente?.imagenUrl || "",
     diasMaximos: existente?.condiciones?.diasMaximos || 7,
     requiereDocente: Boolean(existente?.condiciones?.requiereDocente),
     renovable: existente?.condiciones?.renovable ?? true,
@@ -38,7 +38,7 @@ export default function EquipoFormPage() {
       marca: existente.marca || "",
       modelo: existente.modelo || "",
       descripcion: existente.descripcion || "",
-      imagenUrl: existente.imagenUrl || "/imagenes/osciloscopio.webp",
+      imagenUrl: existente.imagenUrl || "",
       diasMaximos: existente.condiciones?.diasMaximos || 7,
       requiereDocente: Boolean(existente.condiciones?.requiereDocente),
       renovable: existente.condiciones?.renovable ?? true,
@@ -162,8 +162,38 @@ export default function EquipoFormPage() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div style={{ background: "var(--color-superficie)", border: "1px solid var(--color-borde)", borderRadius: "var(--radio)", padding: "24px" }}>
-            <Campo label="URL de fotografía (/imagenes/...)">
-              <input type="text" style={{ ...estiloInput, fontFamily: "var(--fuente-mono)", fontSize: "0.85rem" }} value={form.imagenUrl} onChange={(e) => setForm({ ...form, imagenUrl: e.target.value })} />
+            <Campo label="Fotografía del equipo">
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                style={estiloInput}
+                onChange={(e) => {
+                  const archivo = e.target.files?.[0];
+
+                  if (!archivo) return;
+
+                  if (!["image/jpeg", "image/png", "image/webp"].includes(archivo.type)) {
+                    alert("Selecciona una imagen JPG, PNG o WEBP.");
+                    return;
+                  }
+
+                  if (archivo.size > 1024 * 1024) {
+                    alert("La imagen no debe superar 1 MB.");
+                    return;
+                  }
+
+                  const lector = new FileReader();
+
+                  lector.onload = () => {
+                    setForm((prev) => ({
+                      ...prev,
+                      imagenUrl: lector.result
+                    }));
+                  };
+
+                  lector.readAsDataURL(archivo);
+                }}
+              />
             </Campo>
             {form.imagenUrl && (
               <img src={form.imagenUrl.replace(/^\/public/, "")} alt="Vista previa" style={{ width: "120px", height: "120px", objectFit: "cover", borderRadius: "var(--radio)", border: "1px solid var(--color-borde)" }} />
