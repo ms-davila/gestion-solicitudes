@@ -162,7 +162,7 @@ export default function DetalleInventarioPage() {
                       <button
                         type="button"
                         className="btn btn-secundario"
-                        style={{ minHeight: "34px", padding: "0 12px", fontSize: "0.85rem" }}
+                        style={{ minHeight: "40px", padding: "0 12px", fontSize: "0.85rem" }}
                         onClick={() => { setModalEstado(u); setNuevoEstado(u.estado); setMotivoEstado(u.motivoEstado || ""); }}
                       >
                         Cambiar estado

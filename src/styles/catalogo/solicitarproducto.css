@@ -16,7 +16,7 @@
 }
 
 .prestamo-page p {
-  font-size: 18px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--text-muted);
 }
@@ -156,7 +156,7 @@
 .prestamo-page .datos article {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 32px;
   box-sizing: border-box;
   min-width: 0;
@@ -303,7 +303,7 @@
   width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 20px;
 }
 

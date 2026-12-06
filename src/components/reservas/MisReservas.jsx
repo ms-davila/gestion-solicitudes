@@ -95,7 +95,7 @@ export default function MisReservas() {
                       <td>
                         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
                           {reserva.estado === "confirmada" && !reserva.tieneSolicitudPendiente && (
-                            <button type="button" className="btn btn-primario" style={{ minHeight: "34px", padding: "0 12px", fontSize: "0.85rem" }} onClick={() => navigate("/solicitar/" + reserva.equipoId, { state: { reserva } })}>
+                            <button type="button" className="btn btn-primario" style={{ minHeight: "40px", padding: "0 12px", fontSize: "0.85rem" }} onClick={() => navigate("/solicitar/" + reserva.equipoId, { state: { reserva } })}>
                               Solicitar préstamo
                             </button>
                           )}

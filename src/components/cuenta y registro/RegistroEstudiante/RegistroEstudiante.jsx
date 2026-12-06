@@ -5,6 +5,7 @@ import { contrasenaValida } from '../../../pages/cuenta y registro/utils/validac
 import { CARRERAS, CICLOS } from '../../cuenta y registro/data/opciones.js';
 import Campo from '../../cuenta y registro/Campo/Campo.jsx';
 import Aviso from '../../cuenta y registro/Aviso/Aviso.jsx';
+import fondo2 from '../../../assets/fondo2p.png';
 
 const FORM_VACIO = {
     nombres: '', apellidos: '', carrera: '', ciclo: '',
@@ -83,53 +84,58 @@ const RegistroEstudiante = () => {
     };
 
     return (
-        <main>
-            <h1>Crea tu cuenta de estudiante</h1>
-            <p className="texto-ayuda">Solo se admiten correos @aloe.ulima.edu.pe. La cuenta se activa con el enlace de verificación.</p>
+        <div
+            className="login-fondo"
+            style={{ '--fondo-login': `url(${fondo2})` }}
+        >
+            <main>
+                <h1>Crea tu cuenta de estudiante</h1>
+                <p className="texto-ayuda">Solo se admiten correos @aloe.ulima.edu.pe. La cuenta se activa con el enlace de verificación.</p>
 
-            <form className="tarjeta" onSubmit={handleSubmit}>
-                <h3 className="subtitulo-seccion">DATOS PERSONALES</h3>
-                <hr />
-                <div className="fila-dos">
-                    <Campo etiqueta="NOMBRES" nombre="nombres" valor={form.nombres} onChange={handleChange} error={errores.nombres} placeholder="Renzo Andrés" />
-                    <Campo etiqueta="APELLIDOS" nombre="apellidos" valor={form.apellidos} onChange={handleChange} error={errores.apellidos} placeholder="Mendoza Cárdenas" />
-                </div>
-                <div className="fila-dos">
-                    <Campo etiqueta="CARRERA" nombre="carrera" valor={form.carrera} onChange={handleChange} error={errores.carrera} opciones={CARRERAS} />
-                    <Campo etiqueta="CICLO" nombre="ciclo" valor={form.ciclo} onChange={handleChange} error={errores.ciclo} opciones={CICLOS} />
-                </div>
+                <form className="tarjeta tarjeta-login" onSubmit={handleSubmit}>
+                    <h3 className="subtitulo-seccion">DATOS PERSONALES</h3>
+                    <hr />
+                    <div className="fila-dos">
+                        <Campo etiqueta="NOMBRES" nombre="nombres" valor={form.nombres} onChange={handleChange} error={errores.nombres} placeholder="Renzo Andrés" />
+                        <Campo etiqueta="APELLIDOS" nombre="apellidos" valor={form.apellidos} onChange={handleChange} error={errores.apellidos} placeholder="Mendoza Cárdenas" />
+                    </div>
+                    <div className="fila-dos">
+                        <Campo etiqueta="CARRERA" nombre="carrera" valor={form.carrera} onChange={handleChange} error={errores.carrera} opciones={CARRERAS} />
+                        <Campo etiqueta="CICLO" nombre="ciclo" valor={form.ciclo} onChange={handleChange} error={errores.ciclo} opciones={CICLOS} />
+                    </div>
 
-                <h3 className="subtitulo-seccion" style={{ marginTop: '25px' }}>ACCESO</h3>
-                <hr />
-                <Campo
-                    etiqueta="CORREO INSTITUCIONAL" nombre="correo" valor={form.correo} onChange={handleChange}
-                    error={errores.correo} placeholder="nombre@aloe.ulima.edu.pe" pista="Debe terminar en @aloe.ulima.edu.pe" mono
-                />
-                <div className="fila-dos">
+                    <h3 className="subtitulo-seccion" style={{ marginTop: '25px' }}>ACCESO</h3>
+                    <hr />
                     <Campo
-                        etiqueta="CONTRASEÑA" nombre="clave" tipo="password" valor={form.clave} onChange={handleChange}
-                        error={errores.clave} placeholder="••••••••" pista="Mínimo 8 caracteres, una mayúscula y un número."
+                        etiqueta="CORREO INSTITUCIONAL" nombre="correo" valor={form.correo} onChange={handleChange}
+                        error={errores.correo} placeholder="nombre@aloe.ulima.edu.pe" pista="Debe terminar en @aloe.ulima.edu.pe" mono
                     />
-                    <Campo
-                        etiqueta="CONFIRMAR CONTRASEÑA" nombre="clave2" tipo="password" valor={form.clave2} onChange={handleChange}
-                        error={errores.clave2} placeholder="••••••••"
-                    />
-                </div>
+                    <div className="fila-dos">
+                        <Campo
+                            etiqueta="CONTRASEÑA" nombre="clave" tipo="password" valor={form.clave} onChange={handleChange}
+                            error={errores.clave} placeholder="••••••••" pista="Mínimo 8 caracteres, una mayúscula y un número."
+                        />
+                        <Campo
+                            etiqueta="CONFIRMAR CONTRASEÑA" nombre="clave2" tipo="password" valor={form.clave2} onChange={handleChange}
+                            error={errores.clave2} placeholder="••••••••"
+                        />
+                    </div>
 
-                <label className="casilla">
-                    <input type="checkbox" checked={form.acepto} onChange={e => setForm({ ...form, acepto: e.target.checked })} />
-                    <span>Acepto el reglamento de préstamo de equipos y me responsabilizo por el cuidado y la devolución de las unidades asignadas.</span>
-                </label>
-                {errores.acepto && <span className="ayuda-error">{errores.acepto}</span>}
+                    <label className="casilla">
+                        <input type="checkbox" checked={form.acepto} onChange={e => setForm({ ...form, acepto: e.target.checked })} />
+                        <span>Acepto el reglamento de préstamo de equipos y me responsabilizo por el cuidado y la devolución de las unidades asignadas.</span>
+                    </label>
+                    {errores.acepto && <span className="ayuda-error">{errores.acepto}</span>}
 
-                <Aviso aviso={aviso} />
+                    <Aviso aviso={aviso} />
 
-                <div className="botones-fila">
-                    <button type="button" className="boton boton-secundario" onClick={() => navigate('/crear-cuenta')}>Cancelar</button>
-                    <button type="submit" className="boton boton-primario" disabled={creada}>Crear cuenta</button>
-                </div>
-            </form>
-        </main>
+                    <div className="botones-fila">
+                        <button type="button" className="boton boton-secundario" onClick={() => navigate('/crear-cuenta')}>Cancelar</button>
+                        <button type="submit" className="boton boton-primario" disabled={creada}>Crear cuenta</button>
+                    </div>
+                </form>
+            </main>
+        </div>
     );
 }
 

@@ -362,6 +362,10 @@
   flex: 1;
 }
 
+.pagina-cuenta .hero-texto p {
+  font-weight: 600;
+}
+
 .pagina-cuenta .hero-texto h1 {
   margin-bottom: 10px;
   font-size: var(--font-titulo);
@@ -607,4 +611,82 @@
 
 .layout-main .pagina-cuenta main {
   padding: 0;
+}
+
+.pagina-cuenta .hero-inicio {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* FONDO DE INICIO DE SESIÓN */
+
+.pagina-cuenta main:has(.tarjeta-estrecha) {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.pagina-cuenta .tarjeta-estrecha {
+  background-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* ==========================================
+   FONDO Y TRANSPARENCIA DEL LOGIN
+   ========================================== */
+
+.layout-main:has(.login-fondo) {
+  max-width: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.layout-main:has(.login-fondo) .pagina-cuenta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.pagina-cuenta .login-fondo {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  background-color: var(--bg);
+  overflow: hidden;
+}
+
+.pagina-cuenta .login-fondo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--fondo-login);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0.25; 
+  pointer-events: none;
+}
+
+.pagina-cuenta .login-fondo > main {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 0;
+}
+
+.pagina-cuenta .tarjeta.tarjeta-login {
+  margin-bottom: 0;
+  background-color: rgba(255, 255, 255, 0.82); 
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.pagina-cuenta .login-fondo > main > .texto-ayuda {
+  color: var(--text);
 }

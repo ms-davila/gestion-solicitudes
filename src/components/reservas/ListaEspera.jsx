@@ -99,7 +99,7 @@ export default function ListaEspera({ modo = "espera" }) {
                           <button
                             type="button"
                             className="btn btn-primario"
-                            style={{ minHeight: "34px", padding: "0 12px" }}
+                            style={{ minHeight: "40px", padding: "0 12px" }}
                             onClick={async () => {
                               try {
                                 await acciones.asignarDesdeListaEspera(r, r.unidadLibre, "Asignado desde lista de espera");

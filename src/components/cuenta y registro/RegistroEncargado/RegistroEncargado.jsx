@@ -5,6 +5,8 @@ import { contrasenaValida } from '../../../pages/cuenta y registro/utils/validac
 import { ALMACENES } from '../data/opciones.js';
 import Campo from '../Campo/Campo.jsx';
 import Aviso from '../Aviso/Aviso.jsx';
+import fondo2 from '../../../assets/fondo2p.png';
+
 
 const FORM_VACIO = {
     nombres: '', apellidos: '', correo: '', clave: '', clave2: '', almacen: '', anexo: '',
@@ -81,58 +83,63 @@ const RegistroEncargado = () => {
     };
 
     return (
-        <main>
-            <h1>Registro de encargado de almacén</h1>
-            <p className="texto-ayuda">El alta queda pendiente hasta que el jefe de laboratorio la apruebe. Solo se admiten correos @ulima.edu.pe del personal.</p>
+        <div
+            className="login-fondo"
+            style={{ '--fondo-login': `url(${fondo2})` }}
+        >
+            <main>
+                <h1>Registro de encargado de almacén</h1>
+                <p className="texto-ayuda">El alta queda pendiente hasta que el jefe de laboratorio la apruebe. Solo se admiten correos @ulima.edu.pe del personal.</p>
 
-            <form className="tarjeta" onSubmit={handleSubmit}>
-                <h3 className="subtitulo-seccion">DATOS PERSONALES</h3>
-                <hr />
-                <div className="fila-dos">
-                    <Campo etiqueta="NOMBRES" nombre="nombres" valor={form.nombres} onChange={handleChange} error={errores.nombres} placeholder="Elena Sofía" />
-                    <Campo etiqueta="APELLIDOS" nombre="apellidos" valor={form.apellidos} onChange={handleChange} error={errores.apellidos} placeholder="Rivas Talledo" />
-                </div>
+                <form className="tarjeta tarjeta-login" onSubmit={handleSubmit}>
+                    <h3 className="subtitulo-seccion">DATOS PERSONALES</h3>
+                    <hr />
+                    <div className="fila-dos">
+                        <Campo etiqueta="NOMBRES" nombre="nombres" valor={form.nombres} onChange={handleChange} error={errores.nombres} placeholder="Elena Sofía" />
+                        <Campo etiqueta="APELLIDOS" nombre="apellidos" valor={form.apellidos} onChange={handleChange} error={errores.apellidos} placeholder="Rivas Talledo" />
+                    </div>
 
-                <h3 className="subtitulo-seccion" style={{ marginTop: '25px' }}>ACCESO</h3>
-                <hr />
-                <Campo
-                    etiqueta="CORREO INSTITUCIONAL" nombre="correo" valor={form.correo} onChange={handleChange}
-                    error={errores.correo} placeholder="erivas@ulima.edu.pe" pista="Debe terminar en @ulima.edu.pe" mono
-                />
-                <div className="fila-dos">
+                    <h3 className="subtitulo-seccion" style={{ marginTop: '25px' }}>ACCESO</h3>
+                    <hr />
                     <Campo
-                        etiqueta="CONTRASEÑA" nombre="clave" tipo="password" valor={form.clave} onChange={handleChange}
-                        error={errores.clave} placeholder="••••••••" pista="Mínimo 8 caracteres, una mayúscula y un número."
+                        etiqueta="CORREO INSTITUCIONAL" nombre="correo" valor={form.correo} onChange={handleChange}
+                        error={errores.correo} placeholder="erivas@ulima.edu.pe" pista="Debe terminar en @ulima.edu.pe" mono
                     />
-                    <Campo
-                        etiqueta="CONFIRMAR CONTRASEÑA" nombre="clave2" tipo="password" valor={form.clave2} onChange={handleChange}
-                        error={errores.clave2} placeholder="••••••••"
-                    />
-                </div>
+                    <div className="fila-dos">
+                        <Campo
+                            etiqueta="CONTRASEÑA" nombre="clave" tipo="password" valor={form.clave} onChange={handleChange}
+                            error={errores.clave} placeholder="••••••••" pista="Mínimo 8 caracteres, una mayúscula y un número."
+                        />
+                        <Campo
+                            etiqueta="CONFIRMAR CONTRASEÑA" nombre="clave2" tipo="password" valor={form.clave2} onChange={handleChange}
+                            error={errores.clave2} placeholder="••••••••"
+                        />
+                    </div>
 
-                <h3 className="subtitulo-seccion" style={{ marginTop: '25px' }}>ASIGNACIÓN</h3>
-                <hr />
-                <div className="fila-dos">
-                    <Campo
-                        etiqueta="ALMACÉN ASIGNADO" nombre="almacen" valor={form.almacen} onChange={handleChange}
-                        error={errores.almacen} opciones={ALMACENES}
-                        pista="Opciones: Almacén H-102, Almacén N-005, Laboratorio de Electrónica H210."
-                    />
-                    <Campo etiqueta="ANEXO TELEFÓNICO" nombre="anexo" valor={form.anexo} onChange={handleChange} error={errores.anexo} placeholder="3120" mono />
-                </div>
+                    <h3 className="subtitulo-seccion" style={{ marginTop: '25px' }}>ASIGNACIÓN</h3>
+                    <hr />
+                    <div className="fila-dos">
+                        <Campo
+                            etiqueta="ALMACÉN ASIGNADO" nombre="almacen" valor={form.almacen} onChange={handleChange}
+                            error={errores.almacen} opciones={ALMACENES}
+                            pista="Opciones: Almacén H-102, Almacén N-005, Laboratorio de Electrónica H210."
+                        />
+                        <Campo etiqueta="ANEXO TELEFÓNICO" nombre="anexo" valor={form.anexo} onChange={handleChange} error={errores.anexo} placeholder="3120" mono />
+                    </div>
 
-                <div className="alerta alerta-amarilla">
-                    La cuenta se crea en estado «Pendiente de aprobación». Hasta entonces no podrá aprobar solicitudes ni registrar entregas.
-                </div>
+                    <div className="alerta alerta-amarilla">
+                        La cuenta se crea en estado «Pendiente de aprobación». Hasta entonces no podrá aprobar solicitudes ni registrar entregas.
+                    </div>
 
-                <Aviso aviso={aviso} />
+                    <Aviso aviso={aviso} />
 
-                <div className="botones-fila">
-                    <button type="button" className="boton boton-secundario" onClick={() => navigate('/crear-cuenta')}>Cancelar</button>
-                    <button type="submit" className="boton boton-primario" disabled={creada}>Registrar encargado</button>
-                </div>
-            </form>
-        </main>
+                    <div className="botones-fila">
+                        <button type="button" className="boton boton-secundario" onClick={() => navigate('/crear-cuenta')}>Cancelar</button>
+                        <button type="submit" className="boton boton-primario" disabled={creada}>Registrar encargado</button>
+                    </div>
+                </form>
+            </main>
+        </div>
     );
 }
 

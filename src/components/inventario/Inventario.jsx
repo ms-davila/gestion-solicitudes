@@ -167,7 +167,7 @@ export default function Inventario() {
               Mostrando {((pagActual - 1) * POR_PAGINA) + 1} a {Math.min(pagActual * POR_PAGINA, filas.length)} de {filas.length} modelos
             </span>
             <div style={{ display: "flex", gap: "6px" }}>
-              <button type="button" className="btn btn-secundario" style={{ minHeight: "34px", padding: "0 10px" }} disabled={pagActual <= 1} onClick={() => setPagina((p) => p - 1)}>‹</button>
+              <button type="button" className="btn btn-secundario" style={{ minHeight: "40px", padding: "0 10px" }} disabled={pagActual <= 1} onClick={() => setPagina((p) => p - 1)}>‹</button>
               {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((n) => (
                 <button
                   key={n}

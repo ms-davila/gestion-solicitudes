@@ -16,7 +16,7 @@
 }
 
 .solicitudes-page p {
-  font-size: 18px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--text-muted);
 }
@@ -69,7 +69,7 @@
   border-collapse: separate;
   border-spacing: 0;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 4px;
   background-color: var(--surface);
   overflow: hidden;
 }
@@ -129,12 +129,14 @@
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
+  font-family: var(--font-codigo)
 }
 
 .solicitudes-page .col-fecha span {
   margin: 0 4px;
   color: var(--text-muted);
   font-weight: normal;
+  font-family: var(--font-codigo)
 }
 
 .solicitudes-page .col-codigo {
@@ -223,7 +225,7 @@
   -moz-appearance: none;
   background-color: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 8px 36px 8px 14px;
   font-family: var(--font-principal);
   font-size: 0.875rem;
@@ -261,7 +263,7 @@
   align-items: center;
   background-color: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 4px;
   height: 40px;
   padding: 0 14px;
   box-sizing: border-box;

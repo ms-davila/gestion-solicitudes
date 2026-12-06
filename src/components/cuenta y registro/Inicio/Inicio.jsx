@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAlmacen } from '../../../context/AlmacenContext';
 import imgAlmacen from '../../../assets/Almacen.png';
+import imgFondo from '../../../assets/Fondop.png'
 
 export default function Inicio() {
   const [busqueda, setBusqueda] = useState('');
@@ -36,7 +37,16 @@ export default function Inicio() {
 
   return (
     <>
-      <section className="hero" style={{ borderRadius: '4px', border: '1px solid var(--border)', borderLeft: '4px solid var(--accent)', marginBottom: '28px' }}>
+      <section
+        className="hero hero-inicio"
+        style={{
+          borderRadius: '4px',
+          border: '1px solid var(--border)',
+          borderLeft: '4px solid var(--accent)',
+          marginBottom: '28px',
+          backgroundImage: `linear-gradient(rgba(255,255,255,0.72), rgba(255,255,255,0.72)), url(${imgFondo})`
+        }}
+      >
         <div className="hero-texto">
           <span style={{ display: 'inline-block', padding: '4px 10px', marginBottom: '12px', backgroundColor: 'var(--accent)', color: 'var(--text)', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
             Almacén H-102 · Facultad de Ingeniería
