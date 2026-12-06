@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useUsuario } from '../context/UsuarioContext.jsx';
 import Campo from '../Campo/Campo.jsx';
 import Aviso from '../Aviso/Aviso.jsx';
-import fondoLogin from '../../../assets/fondop.png'; 
+import fondoLogin from '../../../assets/Fondop.png';
 import { Eye, EyeOff } from 'lucide-react';
 
 const Login = () => {
