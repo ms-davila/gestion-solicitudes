@@ -43,19 +43,26 @@ const Recuperar = () => {
         setPaso(2);
     };
 
-    const handleGuardar = (e) => {
+    const handleGuardar = async (e) => {
         e.preventDefault();
         if (!contrasenaValida(claveNueva)) {
             setErrorClave('Mínimo 8 caracteres, una mayúscula y un número.');
             return;
         }
         setErrorClave(undefined);
-        update(correoEnviado, { clave: claveNueva });
-        setGuardada(true);
-        setAviso({
-            clase: 'alerta-verde',
-            contenido: <><b>✓ Contraseña actualizada.</b> Ya puedes <Link to="/login">iniciar sesión</Link>.</>,
-        });
+        try {
+            await update(correoEnviado, { clave: claveNueva });
+            setGuardada(true);
+            setAviso({
+                clase: 'alerta-verde',
+                contenido: <><b>✓ Contraseña actualizada.</b> Ya puedes <Link to="/login">iniciar sesión</Link>.</>,
+            });
+        } catch (err) {
+            setAviso({
+                clase: 'alerta-roja',
+                contenido: err.message || 'No se pudo actualizar la contraseña.',
+            });
+        }
     };
 
     return (

@@ -296,3 +296,10 @@
     margin-right: var(--sp-4);
   }
 }
+
+/* AJUSTE LAYOUT UNIFICADO */
+.layout-main .pagina {
+  display: block;
+  min-height: auto;
+  background: transparent;
+}

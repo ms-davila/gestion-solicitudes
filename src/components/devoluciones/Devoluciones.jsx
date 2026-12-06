@@ -1,33 +1,48 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAlmacen } from "../../context/AlmacenContext";
 import "../../styles/devoluciones/Devoluciones.css";
 
 export default function Devoluciones() {
   const { solicitudes, usuarios, equipos, acciones } = useAlmacen();
-  const [searchParams] = useSearchParams();
-  const entregados = useMemo(() => solicitudes.filter((s) => s.estado === "entregada"), [solicitudes]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const entregados = useMemo(
+    () => solicitudes.filter((s) => !s.esReservaTabla && s.estado === "entregada"),
+    [solicitudes]
+  );
+
+  const ahora = new Date();
+  const hoyLocal = [
+    ahora.getFullYear(),
+    String(ahora.getMonth() + 1).padStart(2, "0"),
+    String(ahora.getDate()).padStart(2, "0"),
+  ].join("-");
 
   const [codigo, setCodigo] = useState(() => searchParams.get("prestamo") || entregados[0]?.codigoPrestamo || "");
   const [estadoRetorno, setEstadoRetorno] = useState("sin");
-  const [fechaRetorno, setFechaRetorno] = useState(new Date().toISOString().split("T")[0]);
+  const [fechaRetorno, setFechaRetorno] = useState(hoyLocal);
   const [faltantes, setFaltantes] = useState([]);
   const [descripcion, setDescripcion] = useState("");
   const [mensaje, setMensaje] = useState(null);
+  const recienDevueltoRef = useRef(false);
 
+  const paramPrestamo = searchParams.get("prestamo");
   useEffect(() => {
-    const q = searchParams.get("prestamo");
-    if (q) setCodigo(q);
+    if (recienDevueltoRef.current) {
+      recienDevueltoRef.current = false;
+      return;
+    }
+    if (paramPrestamo) setCodigo(paramPrestamo);
     else if (!codigo && entregados[0]?.codigoPrestamo) setCodigo(entregados[0].codigoPrestamo);
-  }, [searchParams, entregados]);
+  }, [paramPrestamo, entregados]);
 
   const prestamo = useMemo(
     () => entregados.find((s) => (s.codigoPrestamo || "").toUpperCase() === codigo.trim().toUpperCase()),
     [entregados, codigo]
   );
 
-  const estudiante = usuarios.find((u) => u.id === prestamo?.estudianteId);
-  const equipo = equipos.find((e) => e.id === prestamo?.equipoId);
+  const estudiante = usuarios.find((u) => String(u.id) === String(prestamo?.estudianteId));
+  const equipo = equipos.find((e) => String(e.id) === String(prestamo?.equipoId));
   const accesoriosLista = prestamo?.entrega?.accesoriosEntregados || equipo?.accesorios || [];
 
   const diasRetraso = useMemo(() => {
@@ -59,11 +74,13 @@ export default function Devoluciones() {
       accesoriosFaltantes: faltantes,
       observaciones: descripcion || "Retorno registrado",
     });
+    recienDevueltoRef.current = true;
     setMensaje({ tipo: "verde", texto: "Devolución registrada correctamente para " + prestamo.codigoPrestamo + "." });
     setFaltantes([]);
     setDescripcion("");
     setEstadoRetorno("sin");
     setCodigo("");
+    if (searchParams.has("prestamo")) setSearchParams({}, { replace: true });
     } catch (err) {
       setMensaje({ tipo: "roja", texto: err.message });
     }

@@ -65,7 +65,7 @@ function TableroResumenPage() {
   const porCarrera = usuarios
     .filter((u) => u.rol === 'estudiante')
     .reduce((acc, est) => {
-      const cant = solicitudes.filter((s) => s.estudianteId === est.id).length;
+      const cant = solicitudes.filter((s) => !s.esReservaTabla && String(s.estudianteId) === String(est.id)).length;
       const carrera = est.carrera || 'Sin carrera';
       acc[carrera] = (acc[carrera] || 0) + cant;
       return acc;
@@ -114,7 +114,7 @@ function RankingPage() {
   const datosEquipos = equipos
     .map((eq) => ({
       etiqueta: eq.nombre,
-      valor: solicitudes.filter((s) => s.equipoId === eq.id).length,
+      valor: solicitudes.filter((s) => !s.esReservaTabla && String(s.equipoId) === String(eq.id)).length,
     }))
     .sort((a, b) => b.valor - a.valor);
 

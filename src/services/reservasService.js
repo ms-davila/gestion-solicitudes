@@ -7,4 +7,6 @@ export const reservasService = {
   crear: ({ equipoId, inicio, fin }) => api.post('/reservas', { equipoId, inicio, fin }),
   asignar: (id, unidadCodigo, motivo) => api.patch(`/reservas/${id}/asignar`, { unidadCodigo, motivo }),
   cancelar: (id) => api.patch(`/reservas/${id}/cancelar`),
+  // Cupos reales por dia: { 'YYYY-MM-DD': { reservadas, prestadas, libres } }
+  ocupacion: (equipoId, inicio, fin) => api.get('/reservas/ocupacion', { equipoId, inicio, fin }),
 };

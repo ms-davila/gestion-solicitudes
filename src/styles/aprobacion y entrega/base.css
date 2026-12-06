@@ -110,4 +110,4 @@
 }
 
 /* AJUSTE LAYOUT UNIFICADO */
-.layout-main .pagina { min-height: auto; background: transparent; }
+.layout-main .pagina { display: block; min-height: auto; background: transparent; }

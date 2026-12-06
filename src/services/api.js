@@ -4,23 +4,35 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3005';
 const CLAVE_TOKEN = 'ulima_token';
 const CLAVE_SESION = 'ulima_sesion_activa';
 
+const almacenConToken = () => (sessionStorage.getItem(CLAVE_TOKEN) ? sessionStorage : localStorage);
+
 export const sesionLocal = {
-  guardar(usuario, token) {
-    localStorage.setItem(CLAVE_TOKEN, token);
-    localStorage.setItem(CLAVE_SESION, JSON.stringify(usuario));
+  // recordar = true  -> localStorage  (la sesión sigue al cerrar el navegador)
+  // recordar = false -> sessionStorage (la sesión termina al cerrar la pestaña)
+  guardar(usuario, token, recordar = true) {
+    sesionLocal.limpiar();
+    const almacen = recordar ? localStorage : sessionStorage;
+    almacen.setItem(CLAVE_TOKEN, token);
+    almacen.setItem(CLAVE_SESION, JSON.stringify(usuario));
+  },
+  // Refresca el usuario guardado sin cambiar de almacenamiento
+  actualizarUsuario(usuario) {
+    almacenConToken().setItem(CLAVE_SESION, JSON.stringify(usuario));
   },
   usuario() {
     try {
-      const raw = localStorage.getItem(CLAVE_SESION);
+      const raw = sessionStorage.getItem(CLAVE_SESION) || localStorage.getItem(CLAVE_SESION);
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
     }
   },
-  token: () => localStorage.getItem(CLAVE_TOKEN),
+  token: () => sessionStorage.getItem(CLAVE_TOKEN) || localStorage.getItem(CLAVE_TOKEN),
   limpiar() {
-    localStorage.removeItem(CLAVE_TOKEN);
-    localStorage.removeItem(CLAVE_SESION);
+    for (const almacen of [sessionStorage, localStorage]) {
+      almacen.removeItem(CLAVE_TOKEN);
+      almacen.removeItem(CLAVE_SESION);
+    }
   },
 };
 

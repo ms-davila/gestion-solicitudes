@@ -28,13 +28,8 @@ export function useUsuario() {
   const { usuarioActual, acciones, usuarios } = useAlmacen();
   const usuarioSesion = useMemo(() => normalizarUsuario(usuarioActual), [usuarioActual]);
 
-  const login = async (correo, clave) => {
-    try {
-      return normalizarUsuario(await acciones.login(correo, clave));
-    } catch {
-      return null;
-    }
-  };
+  const login = async (correo, clave, recordar = true) =>
+    normalizarUsuario(await acciones.login(correo, clave, recordar));
 
   const existeCorreo = (correo) => {
     const objetivo = (correo || '').trim().toLowerCase();
@@ -49,11 +44,24 @@ export function useUsuario() {
       : acciones.registrarEstudiante(payload);
   };
 
-  const update = (correo, cambios) => {
+  const update = async (correo, cambios) => {
     const objetivo = (correo || '').trim().toLowerCase();
-    const encontrado = usuarios.find((u) => (u.correo || '').toLowerCase() === objetivo);
-    if (!encontrado) return null;
-    return normalizarUsuario({ ...encontrado, ...cambios });
+    if (!usuarioSesion || (usuarioSesion.correo || '').toLowerCase() !== objetivo) {
+      throw new Error('Inicia sesión para editar tu perfil.');
+    }
+    if (cambios.clave) {
+      throw new Error('El cambio de contraseña aún no está habilitado en el servidor.');
+    }
+    const nombre = [
+      cambios.nombres ?? usuarioSesion.nombres,
+      cambios.apellidos ?? usuarioSesion.apellidos,
+    ].join(' ').trim();
+    const actualizado = await acciones.actualizarPerfil(usuarioSesion.id, {
+      nombre,
+      carrera: cambios.carrera ?? usuarioSesion.carrera,
+      ciclo: cambios.ciclo ?? usuarioSesion.ciclo,
+    });
+    return normalizarUsuario(actualizado);
   };
 
 

@@ -599,6 +599,7 @@
     gap: 8px;
   }
 }
+/* AJUSTE LAYOUT UNIFICADO */
 .layout-main .pagina-cuenta {
   min-height: auto;
   background-color: transparent;
@@ -607,7 +608,3 @@
 .layout-main .pagina-cuenta main {
   padding: 0;
 }
-
-/* AJUSTE LAYOUT UNIFICADO */
-.layout-main .pagina-cuenta { min-height: auto; background-color: transparent; }
-.layout-main .pagina-cuenta main { padding: 0; }

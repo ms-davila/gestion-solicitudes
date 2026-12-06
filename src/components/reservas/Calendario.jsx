@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useAlmacen } from "../../context/AlmacenContext";
+import { reservasService } from "../../services/reservasService";
 import ModalReserva from "./ModalReserva.jsx";
 import "../../styles/reservas/Calendario.css";
 
@@ -27,6 +28,7 @@ export default function Calendario() {
   const [fechaFin, setFechaFin] = useState(null);
   const [modalAbierto, setModalAbierto] = useState(false);
   const [mensaje, setMensaje] = useState(null);
+  const [ocupacionServidor, setOcupacionServidor] = useState(null);
 
   useEffect(() => {
     if (paramId && equipos.some((e) => e.id === paramId)) {
@@ -59,6 +61,26 @@ export default function Calendario() {
   const casillas = [...Array(primerDia).fill(null), ...Array.from({ length: totalDias }, (_, i) => i + 1)];
   const nombreMes = fechaActual.toLocaleDateString("es-PE", { month: "long", year: "numeric" });
 
+  // Ocupacion REAL desde el servidor: la lista local de solicitudes solo trae las del propio estudiante.
+  // Se piden el mes visible y el siguiente para cubrir rangos que cruzan de mes (maximo 62 dias).
+  useEffect(() => {
+    if (!equipoSeleccionado?.id) return undefined;
+    let activo = true;
+    const desde = fechaTexto(new Date(anio, mes, 1));
+    const hasta = fechaTexto(new Date(anio, mes + 2, 0));
+    reservasService
+      .ocupacion(equipoSeleccionado.id, desde, hasta)
+      .then((dias) => {
+        if (activo) setOcupacionServidor({ equipoId: equipoSeleccionado.id, dias });
+      })
+      .catch(() => {
+        if (activo) setOcupacionServidor(null); // sin respuesta: se usa el calculo local
+      });
+    return () => {
+      activo = false;
+    };
+  }, [equipoSeleccionado?.id, anio, mes, solicitudes]);
+
   function obtenerOcupacion(fechaIso) {
     const delEquipo = solicitudes.filter((s) => s.equipoId === equipoSeleccionado?.id);
     const prestadas = delEquipo.filter(
@@ -71,6 +93,9 @@ export default function Calendario() {
   }
 
   function calcularDisponibilidad(fechaIso) {
+    const delServidor =
+      ocupacionServidor?.equipoId === equipoSeleccionado?.id ? ocupacionServidor.dias?.[fechaIso] : undefined;
+    if (delServidor) return delServidor.libres;
     const { prestadas, reservadas } = obtenerOcupacion(fechaIso);
     return Math.max(0, totalUnidades - prestadas - reservadas);
   }

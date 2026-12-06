@@ -22,7 +22,7 @@ export default function UsuariosPage() {
       .filter((u) => u.rol === "estudiante")
       .map((u) => ({
         ...u,
-        totalPrestamos: solicitudes.filter((s) => String(s.estudianteId) === String(u.id)).length,
+        totalPrestamos: solicitudes.filter((s) => !s.esReservaTabla && String(s.estudianteId) === String(u.id)).length,
       }));
   }, [usuarios, solicitudes]);
 
@@ -31,7 +31,7 @@ export default function UsuariosPage() {
   if (id) {
     const est = estudiantes.find((u) => String(u.id) === String(id));
     if (!est) return <EstadoVacio titulo="Estudiante no encontrado" />;
-    const historial = solicitudes.filter((s) => String(s.estudianteId) === String(est.id));
+    const historial = solicitudes.filter((s) => !s.esReservaTabla && String(s.estudianteId) === String(est.id));
 
     return (
       <div className="pagina-devoluciones">
@@ -97,7 +97,7 @@ export default function UsuariosPage() {
                   <tr><td colSpan={5} style={{ textAlign: "center", padding: "24px" }}>Sin préstamos registrados.</td></tr>
                 ) : (
                   historial.map((h) => {
-                    const eq = equipos.find((e) => e.id === h.equipoId);
+                    const eq = equipos.find((e) => String(e.id) === String(h.equipoId));
                     return (
                       <tr key={h.id}>
                         <td className="codigo">{h.codigoPrestamo || h.id}</td>

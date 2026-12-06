@@ -11,12 +11,19 @@ export default function EntregaPage() {
   const navigate = useNavigate();
   const { solicitudes, equipos, usuarios, acciones } = useAlmacen();
 
-  const solicitud = solicitudes.find((s) => s.id === id);
-  const equipo = equipos.find((e) => e.id === solicitud?.equipoId);
-  const estudiante = usuarios.find((u) => u.id === solicitud?.estudianteId);
+  const solicitud = solicitudes.find((s) => !s.esReservaTabla && String(s.id) === String(id));
+  const equipo = equipos.find((e) => String(e.id) === String(solicitud?.equipoId));
+  const estudiante = usuarios.find((u) => String(u.id) === String(solicitud?.estudianteId));
+
+  const ahora = new Date();
+  const hoyLocal = [
+    ahora.getFullYear(),
+    String(ahora.getMonth() + 1).padStart(2, '0'),
+    String(ahora.getDate()).padStart(2, '0'),
+  ].join('-');
 
   const [accesoriosMarcados, setAccesoriosMarcados] = useState(() => equipo?.accesorios || []);
-  const [fechaEntrega, setFechaEntrega] = useState(new Date().toISOString().split('T')[0]);
+  const [fechaEntrega, setFechaEntrega] = useState(hoyLocal);
   const [observaciones, setObservaciones] = useState('Equipo operativo, sin novedades físicas.');
 
   useEffect(() => {

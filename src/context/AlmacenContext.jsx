@@ -4,6 +4,15 @@ import { equiposService } from '../services/equiposService';
 import { solicitudesService } from '../services/solicitudesService';
 import { reservasService } from '../services/reservasService';
 
+function obtenerFechaLocalHoy() {
+  const ahora = new Date();
+  return [
+    ahora.getFullYear(),
+    String(ahora.getMonth() + 1).padStart(2, '0'),
+    String(ahora.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
 const AlmacenContext = createContext(null);
 
 export function AlmacenProvider({ children }) {
@@ -26,6 +35,25 @@ export function AlmacenProvider({ children }) {
     }, 4000);
   };
 
+  // Al abrir la app, confirma que el token guardado sigue siendo valido.
+  useEffect(() => {
+    if (!usuariosService.obtenerSesion()) return undefined;
+    let activo = true;
+    usuariosService.validarSesion().then((u) => {
+      if (!activo) return;
+      if (u) {
+        setUsuarioActual(u);
+      } else {
+        setUsuarioActual(null);
+        setSolicitudes([]);
+        setUsuarios([]);
+      }
+    });
+    return () => {
+      activo = false;
+    };
+  }, []);
+
   const recargarTodo = useCallback(async (sesionOverride) => {
     const sesion = sesionOverride !== undefined ? sesionOverride : usuariosService.obtenerSesion();
     const promesas = [
@@ -43,6 +71,8 @@ export function AlmacenProvider({ children }) {
 
     const listaSol = (resSol.status === 'fulfilled' ? resSol.value : []).map((s) => ({
       ...s,
+      fechaInicio: s.fechaInicio ? String(s.fechaInicio).slice(0, 10) : s.fechaInicio,
+      fechaFin: s.fechaFin ? String(s.fechaFin).slice(0, 10) : s.fechaFin,
       esReservaTabla: false,
     }));
     const listaRes =
@@ -106,10 +136,10 @@ export function AlmacenProvider({ children }) {
   }, [recargarTodo]);
 
   const contadores = useMemo(() => {
-    const hoy = new Date().toISOString().split('T')[0];
-    const vigentes = solicitudes.filter((s) => s.estado === 'entregada');
+    const hoy = obtenerFechaLocalHoy();
+    const vigentes = solicitudes.filter((s) => !s.esReservaTabla && s.estado === 'entregada');
     return {
-      pendientes: solicitudes.filter((s) => s.estado === 'enviada').length,
+      pendientes: solicitudes.filter((s) => !s.esReservaTabla && s.estado === 'enviada').length,
       vigentes: vigentes.length,
       vencidos: vigentes.filter((s) => s.fechaFin < hoy).length,
       vencenHoy: vigentes.filter((s) => s.fechaFin === hoy).length,
@@ -120,8 +150,8 @@ export function AlmacenProvider({ children }) {
   }, [solicitudes, unidades]);
 
   const acciones = {
-    login: async (correo, clave) => {
-      const user = await usuariosService.autenticar(correo, clave);
+    login: async (correo, clave, recordar = true) => {
+      const user = await usuariosService.autenticar(correo, clave, recordar);
       await recargarTodo(user);
       setUsuarioActual(user);
       if (Number(user.deuda) > 0) {
@@ -141,6 +171,12 @@ export function AlmacenProvider({ children }) {
       setSolicitudes([]);
       setUsuarios([]);
       notificar('Sesión cerrada correctamente.', 'info');
+    },
+
+    actualizarPerfil: async (id, cambios) => {
+      const actualizado = await usuariosService.actualizarUsuario(id, cambios);
+      setUsuarioActual(actualizado);
+      return actualizado;
     },
 
     registrarEstudiante: async (datos) => {

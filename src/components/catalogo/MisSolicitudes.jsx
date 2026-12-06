@@ -23,7 +23,7 @@ export default function MisSolicitudes() {
     return solicitudes
       .filter((s) => !s.esReservaTabla && String(s.estudianteId) === String(usuarioActual?.id))
       .map((s) => {
-        const eq = equipos.find((e) => e.id === s.equipoId);
+        const eq = equipos.find((e) => String(e.id) === String(s.equipoId));
         return { ...s, nombreEquipo: eq ? eq.nombre : s.equipoId };
       });
   }, [solicitudes, equipos, usuarioActual]);
@@ -31,8 +31,10 @@ export default function MisSolicitudes() {
   const filtradas = useMemo(() => {
     return misSolicitudes.filter((s) => {
       if (filtroEstado !== "todos" && s.estado !== filtroEstado) return false;
-      if (fechaInicio && s.fechaInicio < fechaInicio) return false;
-      if (fechaFin && s.fechaFin > fechaFin) return false;
+      const fIni = String(s.fechaInicio || "").slice(0, 10);
+      const fFin = String(s.fechaFin || "").slice(0, 10);
+      if (fechaInicio && fIni < fechaInicio) return false;
+      if (fechaFin && fFin > fechaFin) return false;
       return true;
     });
   }, [misSolicitudes, filtroEstado, fechaInicio, fechaFin]);

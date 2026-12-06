@@ -167,6 +167,12 @@ body {
   border-bottom: none;
 }
 
+@media (max-width: 900px) {
+  .grid-dos-columnas {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 @media print {
   header, aside, footer, .no-imprimir, .btn {
     display: none !important;

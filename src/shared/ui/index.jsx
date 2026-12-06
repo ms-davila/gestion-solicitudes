@@ -16,6 +16,11 @@ export function Badge({ variante = 'info', children }) {
     info: { bg: 'var(--color-info-suave)', color: 'var(--color-info)' },
     prestada: { bg: 'var(--color-info-suave)', color: 'var(--color-info)' },
     entregada: { bg: 'var(--color-info-suave)', color: 'var(--color-info)' },
+    confirmada: { bg: 'var(--color-exito-suave)', color: 'var(--color-exito)' },
+    completada: { bg: 'var(--color-info-suave)', color: 'var(--color-info)' },
+    lista_espera: { bg: 'var(--color-advertencia-suave)', color: 'var(--color-advertencia)' },
+    cancelada: { bg: 'var(--color-vencido-suave)', color: 'var(--color-vencido)' },
+    retirada: { bg: 'var(--color-vencido-suave)', color: 'var(--color-vencido)' },
   };
 
   const actual = estilos[variante] || estilos.info;

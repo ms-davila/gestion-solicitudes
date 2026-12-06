@@ -13,11 +13,16 @@ const DatosCuenta = ({ usuario }) => {
     const { solicitudes } = useAlmacen();
     const misSol = solicitudes.filter((s) => !s.esReservaTabla && String(s.estudianteId) === String(usuario.id));
     const totalPrestamos = usuario.prestamos > 0 ? usuario.prestamos : misSol.length;
-    const hoyIso = new Date().toISOString().split('T')[0];
+    const ahora = new Date();
+    const hoyIso = [
+        ahora.getFullYear(),
+        String(ahora.getMonth() + 1).padStart(2, '0'),
+        String(ahora.getDate()).padStart(2, '0'),
+    ].join('-');
     const totalRetrasos =
         usuario.retrasos > 0
             ? usuario.retrasos
-            : misSol.filter((s) => s.estado === 'entregada' && s.fechaFin < hoyIso).length;
+            : misSol.filter((s) => s.estado === 'entregada' && String(s.fechaFin || '').slice(0, 10) < hoyIso).length;
 
     const datosGuardados = {
         nombres: usuario.nombres,
@@ -46,7 +51,7 @@ const DatosCuenta = ({ usuario }) => {
     };
 
     // Boton --------- guardar cambios
-    const handleGuardar = (e) => {
+    const handleGuardar = async (e) => {
         e.preventDefault();
         const nuevos = {};
         if (form.nombres.trim() === '') nuevos.nombres = 'Los nombres son obligatorios.';
@@ -61,14 +66,18 @@ const DatosCuenta = ({ usuario }) => {
             return;
         }
 
-        update(usuario.correo, {
+        try {
+            await update(usuario.correo, {
             nombres: form.nombres.trim(),
             apellidos: form.apellidos.trim(),
             carrera: form.carrera,
             ciclo: form.ciclo,
             celular: form.celular.trim(),
         });
-        setAviso({ clase: 'alerta-verde', contenido: <b>✓ Cambios guardados.</b> });
+            setAviso({ clase: 'alerta-verde', contenido: <b>✓ Cambios guardados.</b> });
+        } catch (err) {
+            setAviso({ clase: 'alerta-roja', contenido: err.message });
+        }
     };
 
     // Boton ------ descartar
@@ -79,10 +88,10 @@ const DatosCuenta = ({ usuario }) => {
     };
 
     // Boton ------------------- actualizar contraseña
-    const handleActualizarClave = (e) => {
+    const handleActualizarClave = async (e) => {
         e.preventDefault();
         const nuevos = {};
-        if (claves.actual !== usuario.clave) nuevos.actual = 'La contraseña actual no es correcta.';
+        if (!claves.actual) nuevos.actual = 'Escribe tu contraseña actual.';
         if (!contrasenaValida(claves.nueva)) nuevos.nueva = 'Mínimo 8 caracteres, una mayúscula y un número.';
         if (claves.nueva !== claves.repetida) nuevos.repetida = 'Las contraseñas no coinciden.';
         setErroresClave(nuevos);
@@ -92,9 +101,13 @@ const DatosCuenta = ({ usuario }) => {
             return;
         }
 
-        update(usuario.correo, { clave: claves.nueva });
-        setClaves({ actual: '', nueva: '', repetida: '' });
-        setAviso({ clase: 'alerta-verde', contenido: <b>✓ Contraseña actualizada.</b> });
+        try {
+            await update(usuario.correo, { clave: claves.nueva });
+            setClaves({ actual: '', nueva: '', repetida: '' });
+            setAviso({ clase: 'alerta-verde', contenido: <b>✓ Contraseña actualizada.</b> });
+        } catch (err) {
+            setAviso({ clase: 'alerta-roja', contenido: err.message });
+        }
     };
 
     return (
@@ -105,7 +118,7 @@ const DatosCuenta = ({ usuario }) => {
             {/* Aviso rojo de deuda */}
             {usuario.deuda > 0 && (
                 <div className="alerta alerta-roja">
-                    Tienes una penalidad pendiente de <b className="codigo">S/ {usuario.deuda.toFixed(2)}</b> {usuario.motivoDeuda}. Regularízala en Tesorería para volver a solicitar equipos.
+                    Tienes una penalidad pendiente de <b className="codigo">S/ {usuario.deuda.toFixed(2)}</b> {usuario.motivoDeuda || usuario.motivoBloqueo}. Regularízala en Tesorería para volver a solicitar equipos.
                 </div>
             )}
             <Aviso aviso={aviso} />

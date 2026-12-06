@@ -18,18 +18,24 @@ export default function VigentesPage() {
     document.title = "Préstamos vigentes · Almacén de Equipos";
   }, []);
 
-  const hoy = new Date().toISOString().split("T")[0];
+  const ahora = new Date();
+  const hoy = [
+    ahora.getFullYear(),
+    String(ahora.getMonth() + 1).padStart(2, "0"),
+    String(ahora.getDate()).padStart(2, "0"),
+  ].join("-");
 
   const grupos = useMemo(() => {
-    const vigentes = solicitudes.filter((s) => s.estado === "entregada").map((s) => {
-      const est = usuarios.find((u) => u.id === s.estudianteId);
-      const diff = Math.round((new Date(s.fechaFin) - new Date(hoy)) / 86400000);
+    const vigentes = solicitudes.filter((s) => !s.esReservaTabla && s.estado === "entregada").map((s) => {
+      const est = usuarios.find((u) => String(u.id) === String(s.estudianteId));
+      const fechaFinNorm = String(s.fechaFin || "").slice(0, 10);
+      const diff = Math.round((new Date(fechaFinNorm) - new Date(hoy)) / 86400000);
       return {
         ...s,
         codigo: s.codigoPrestamo || s.id,
         unidad: s.unidadCodigo,
         estudiante: est?.nombre || s.estudianteId,
-        vence: s.fechaFin,
+        vence: fechaFinNorm,
         diff,
       };
     });

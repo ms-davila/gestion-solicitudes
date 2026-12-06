@@ -25,9 +25,9 @@ export default function SolicitarProducto() {
   const { equipos, unidades, usuarioActual, acciones } = useAlmacen();
 
   const producto = useMemo(() => {
-    const encontrado = equipos.find((e) => e.id === equipoId) || location.state?.producto || equipos[0];
+    const encontrado = equipos.find((e) => String(e.id) === String(equipoId)) || location.state?.producto || equipos[0];
     if (!encontrado) return null;
-    const susUnidades = unidades.filter((u) => u.equipoId === encontrado.id && u.estado !== "baja");
+    const susUnidades = unidades.filter((u) => String(u.equipoId) === String(encontrado.id) && u.estado !== "baja");
     return {
       ...encontrado,
       disponible: susUnidades.filter((u) => u.estado === "disponible").length,
@@ -36,11 +36,16 @@ export default function SolicitarProducto() {
   }, [equipos, unidades, equipoId, location.state]);
 
   const duracionMaximaY = producto?.condiciones?.diasMaximos || 7;
-  const hoyIso = new Date().toISOString().split("T")[0];
+  const ahora = new Date();
+  const hoyIso = [
+    ahora.getFullYear(),
+    String(ahora.getMonth() + 1).padStart(2, "0"),
+    String(ahora.getDate()).padStart(2, "0"),
+  ].join("-");
   const reservaOrigen = location.state?.reserva || null;
 
-  const [fechaInicio, setFechaInicio] = useState(reservaOrigen?.inicio || hoyIso);
-  const [fechaDevolucion, setFechaDevolucion] = useState(reservaOrigen?.fin || hoyIso);
+  const [fechaInicio, setFechaInicio] = useState(String(reservaOrigen?.inicio || "").slice(0, 10) || hoyIso);
+  const [fechaDevolucion, setFechaDevolucion] = useState(String(reservaOrigen?.fin || "").slice(0, 10) || hoyIso);
   const [curso, setCurso] = useState("IN324 Laboratorio de Circuitos Electrónicos - Ing. Elena Rivas");
   const [motivo, setMotivo] = useState("");
   const [aceptoCondiciones, setAceptoCondiciones] = useState(false);

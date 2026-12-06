@@ -4,6 +4,10 @@ import { useAlmacen } from "../../context/AlmacenContext";
 import { EstadoVacio } from "../../shared/ui";
 import ModalAprobarSolicitud from "./ModalAprobarSolicitud";
 import ModalRechazarSolicitud from "./ModalRechazarSolicitud";
+import "../../styles/aprobacion y entrega/base.css";
+import "../../styles/aprobacion y entrega/layout.css";
+import "../../styles/aprobacion y entrega/componentes.css";
+import "../../styles/aprobacion y entrega/historia4.css";
 
 export default function BandejaPage() {
   const { solicitudes, usuarios, equipos, unidades, acciones } = useAlmacen();
@@ -30,7 +34,7 @@ export default function BandejaPage() {
           deuda: Number(est?.deuda || 0),
           equipo: eq?.nombre || s.equipoId,
           categoria: eq?.categoria || "",
-          fechas: s.fechaInicio + " → " + s.fechaFin,
+          fechas: String(s.fechaInicio || "").slice(0, 10) + " → " + String(s.fechaFin || "").slice(0, 10),
         };
       });
   }, [solicitudes, usuarios, equipos]);
@@ -57,15 +61,18 @@ export default function BandejaPage() {
 
   const abrirAprobar = (sol) => {
     setErrorAccion("");
+    const solIni = String(sol.fechaInicio || "").slice(0, 10);
+    const solFin = String(sol.fechaFin || "").slice(0, 10);
     const ocupadasEnFechas = new Set(
       solicitudes
         .filter(
           (otra) =>
+            !otra.esReservaTabla &&
             String(otra.id) !== String(sol.id) &&
             otra.unidadCodigo &&
             (otra.estado === "aprobada" || otra.estado === "entregada") &&
-            sol.fechaInicio <= otra.fechaFin &&
-            sol.fechaFin >= otra.fechaInicio
+            solIni <= String(otra.fechaFin || "").slice(0, 10) &&
+            solFin >= String(otra.fechaInicio || "").slice(0, 10)
         )
         .map((otra) => otra.unidadCodigo)
     );
