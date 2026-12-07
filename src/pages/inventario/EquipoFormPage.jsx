@@ -173,12 +173,12 @@ export default function EquipoFormPage() {
                   if (!archivo) return;
 
                   if (!["image/jpeg", "image/png", "image/webp"].includes(archivo.type)) {
-                    alert("Selecciona una imagen JPG, PNG o WEBP.");
+                    acciones.notificar("Selecciona una imagen JPG, PNG o WEBP.", "error");
                     return;
                   }
 
                   if (archivo.size > 1024 * 1024) {
-                    alert("La imagen no debe superar 1 MB.");
+                    acciones.notificar("La imagen no debe superar 1 MB.", "error");
                     return;
                   }
 
@@ -193,6 +193,15 @@ export default function EquipoFormPage() {
 
                   lector.readAsDataURL(archivo);
                 }}
+              />
+            </Campo>
+            <Campo label="O URL/ruta de imagen (opcional)">
+              <input
+                type="text"
+                style={estiloInput}
+                placeholder="/imagenes/equipo.webp o https://..."
+                value={form.imagenUrl.startsWith("data:") ? "" : form.imagenUrl}
+                onChange={(e) => setForm((prev) => ({ ...prev, imagenUrl: e.target.value }))}
               />
             </Campo>
             {form.imagenUrl && (

@@ -9,7 +9,7 @@ function calcularDiasEntreFechas(fechaInicioStr, fechaFinStr) {
   const [y2, m2, d2] = fechaFinStr.split("-").map(Number);
   if ([y1, m1, d1, y2, m2, d2].some(isNaN)) return 0;
   const dias = Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
-  return Math.max(0, dias);
+  return dias < 0 ? 0 : dias + 1;
 }
 
 function formatearFechaLegible(fechaYmd) {

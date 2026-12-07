@@ -41,7 +41,7 @@ export default function EntregaPage() {
     e.preventDefault();
     try {
       await acciones.entregarEquipo(solicitud.id, {
-      fecha: fechaEntrega,
+      fechaEntrega,
       accesoriosEntregados: accesoriosMarcados,
       observaciones,
     });

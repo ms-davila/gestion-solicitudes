@@ -71,6 +71,7 @@ export default function Devoluciones() {
       fechaRetorno,
       fechaDevolucion: fechaRetorno,
       estadoRetorno,
+      accesoriosDevueltos: accesoriosLista.filter((acc) => !faltantes.includes(acc)),
       accesoriosFaltantes: faltantes,
       observaciones: descripcion || "Retorno registrado",
     });

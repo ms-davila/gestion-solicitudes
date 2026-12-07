@@ -16,7 +16,7 @@ export default function ModalAprobarSolicitud({ solicitud, unidades, onCerrar, o
                 <input type="radio" name="unidad" value={u.codigo} checked={unidad === u.codigo} onChange={() => setUnidad(u.codigo)} />
                 <span className="codigo">{u.codigo}</span>
                 <span className="texto-auxiliar">{u.ubicacion}</span>
-                <span className="badge badge--disponible">Disponible</span>
+                <span className="badge badge--disponible">{u.estado === "prestada" ? "Libre en esas fechas" : "Disponible"}</span>
               </label>
             ))}
           </fieldset>

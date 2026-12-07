@@ -136,7 +136,7 @@ const DatosCuenta = ({ usuario }) => {
                 </div>
                 <div className="fila-dos">
                     <Campo etiqueta="CORREO INSTITUCIONAL" nombre="correo" valor={usuario.correo} onChange={() => {}} pista="No editable." mono deshabilitado />
-                    <Campo etiqueta="CELULAR" nombre="celular" valor={form.celular} onChange={handleChange} mono />
+                    <Campo etiqueta="CELULAR" nombre="celular" valor={form.celular} onChange={() => {}} pista="Campo no almacenado en el servidor actual." mono deshabilitado />
                 </div>
                 <div className="botones-fila">
                     <button type="button" className="boton boton-secundario" onClick={handleDescartar}>Descartar</button>
@@ -145,17 +145,12 @@ const DatosCuenta = ({ usuario }) => {
             </form>
 
             {/* Cambiar contraseña */}
-            <form className="tarjeta" onSubmit={handleActualizarClave}>
+            <section className="tarjeta">
                 <h2>Cambiar contraseña</h2>
-                <div className="fila-dos">
-                    <Campo etiqueta="CONTRASEÑA ACTUAL" nombre="actual" tipo="password" valor={claves.actual} onChange={handleChangeClave} error={erroresClave.actual} />
-                    <Campo etiqueta="NUEVA" nombre="nueva" tipo="password" valor={claves.nueva} onChange={handleChangeClave} error={erroresClave.nueva} />
-                    <Campo etiqueta="CONFIRMAR" nombre="repetida" tipo="password" valor={claves.repetida} onChange={handleChangeClave} error={erroresClave.repetida} />
-                </div>
-                <div className="botones-fila">
-                    <button type="submit" className="boton boton-primario">Actualizar contraseña</button>
-                </div>
-            </form>
+                <p className="texto-ayuda" style={{ marginBottom: 0 }}>
+                    Cambio de contraseña no disponible en línea en esta versión. Si necesitas actualizar tu clave, solicítalo al encargado del Almacén H-102 (anexo 3120).
+                </p>
+            </section>
 
             {/* Resumen de préstamos */}
             <section className="tarjeta">

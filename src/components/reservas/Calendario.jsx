@@ -82,6 +82,14 @@ export default function Calendario() {
   }, [equipoSeleccionado?.id, anio, mes, solicitudes]);
 
   function obtenerOcupacion(fechaIso) {
+    const delServidor =
+      ocupacionServidor?.equipoId === equipoSeleccionado?.id ? ocupacionServidor.dias?.[fechaIso] : undefined;
+    if (delServidor) {
+      return {
+        prestadas: Number(delServidor.prestadas || 0),
+        reservadas: Number(delServidor.reservadas || 0),
+      };
+    }
     const delEquipo = solicitudes.filter((s) => s.equipoId === equipoSeleccionado?.id);
     const prestadas = delEquipo.filter(
       (s) => !s.esReservaTabla && (s.estado === "entregada" || s.estado === "aprobada") && fechaIso >= s.fechaInicio && fechaIso <= s.fechaFin

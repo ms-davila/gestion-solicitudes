@@ -22,10 +22,13 @@ const Login = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        let usuario;
+        setErrores({});
+        setAviso(null);
+        setIngresando(true);
         try {
-            usuario = await login(correo.trim().toLowerCase(), clave, recordar);
+            await login(correo.trim().toLowerCase(), clave, recordar);
         } catch (error) {
+            setIngresando(false);
             if (error.status === 401) {
                 const quedan = Math.max(0, intentos - 1);
                 setIntentos(quedan);
@@ -41,11 +44,6 @@ const Login = () => {
             }
             return;
         }
-
-        setErrores({});
-        setIngresando(true);
-        setAviso(null);
-        
     };
 
     return (

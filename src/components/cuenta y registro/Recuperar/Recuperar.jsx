@@ -80,13 +80,14 @@ const Recuperar = () => {
                 {paso === 1 && (
                     <form onSubmit={handleEnviar}>
                         <h1>Recupera tu acceso</h1>
+                        <div className="alerta alerta-amarilla">La recuperación automática de contraseña no está habilitada en el servidor actual. Escribe a <b>almacen.equipos@ulima.edu.pe</b> o acércate al Almacén H-102 (anexo 3120) para restablecer tu acceso.</div>
                         <p className="texto-ayuda">Te enviaremos un enlace para crear una contraseña nueva. El enlace expira en 60 minutos.</p>
                         <Campo
                             etiqueta="CORREO INSTITUCIONAL" nombre="correo" valor={correo}
                             onChange={e => setCorreo(e.target.value)} error={errorCorreo}
                             placeholder="nombre@aloe.ulima.edu.pe" mono
                         />
-                        <button type="submit" className="boton boton-primario boton-ancho">Enviar enlace</button>
+                        <button type="submit" className="boton boton-primario boton-ancho" disabled>Enviar enlace (no disponible)</button>
                         <p className="texto-centro" style={{ marginTop: '15px' }}>
                             <Link to="/login">Volver al inicio de sesión</Link>
                         </p>

@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAlmacen } from "../../context/AlmacenContext";
+import { solicitudesService } from "../../services/solicitudesService";
 import { EstadoVacio } from "../../shared/ui";
 import ModalAprobarSolicitud from "./ModalAprobarSolicitud";
 import ModalRechazarSolicitud from "./ModalRechazarSolicitud";
@@ -59,26 +60,32 @@ export default function BandejaPage() {
   const totalDeudas = solicitudesConDeuda.reduce((sum, s) => sum + s.deuda, 0);
   const categorias = [...new Set(equipos.map((e) => e.categoria))];
 
-  const abrirAprobar = (sol) => {
+  const abrirAprobar = async (sol) => {
     setErrorAccion("");
     const solIni = String(sol.fechaInicio || "").slice(0, 10);
     const solFin = String(sol.fechaFin || "").slice(0, 10);
-    const ocupadasEnFechas = new Set(
-      solicitudes
-        .filter(
-          (otra) =>
-            !otra.esReservaTabla &&
-            String(otra.id) !== String(sol.id) &&
-            otra.unidadCodigo &&
-            (otra.estado === "aprobada" || otra.estado === "entregada") &&
-            solIni <= String(otra.fechaFin || "").slice(0, 10) &&
-            solFin >= String(otra.fechaInicio || "").slice(0, 10)
-        )
-        .map((otra) => otra.unidadCodigo)
-    );
-    const disponibles = unidades.filter(
-      (u) => String(u.equipoId) === String(sol.equipoId) && u.estado === "disponible" && !ocupadasEnFechas.has(u.codigo)
-    );
+    let disponibles = [];
+    try {
+      const resp = await solicitudesService.obtenerUnidadesLibresEnRango(sol.equipoId, solIni, solFin);
+      disponibles = Array.isArray(resp) ? resp : (resp?.unidades || resp?.libres || []);
+    } catch {
+      const ocupadasEnFechas = new Set(
+        solicitudes
+          .filter(
+            (otra) =>
+              !otra.esReservaTabla &&
+              String(otra.id) !== String(sol.id) &&
+              otra.unidadCodigo &&
+              (otra.estado === "aprobada" || otra.estado === "entregada") &&
+              solIni <= String(otra.fechaFin || "").slice(0, 10) &&
+              solFin >= String(otra.fechaInicio || "").slice(0, 10)
+          )
+          .map((otra) => otra.unidadCodigo)
+      );
+      disponibles = unidades.filter(
+        (u) => String(u.equipoId) === String(sol.equipoId) && u.estado === "disponible" && !ocupadasEnFechas.has(u.codigo)
+      );
+    }
     if (sol.deuda > 0 || disponibles.length === 0) {
       setModal({ tipo: "sin-unidades", solicitud: sol, sinUnidades: disponibles.length === 0 });
     } else {
