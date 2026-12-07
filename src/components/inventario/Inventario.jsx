@@ -67,7 +67,7 @@ export default function Inventario() {
     <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "12px" }}>
         <div>
-          <h1 style={{ fontSize: "1.75rem", color: "var(--color-primario-oscuro)" }}>Inventario de equipos</h1>
+          <h1>Inventario de equipos</h1>
           <p style={{ fontSize: "0.85rem", color: "var(--color-texto-secundario)" }}>
             {equipos.length} modelos · {unidades.length} unidades registradas en el Almacén H-102
           </p>
@@ -167,19 +167,19 @@ export default function Inventario() {
               Mostrando {((pagActual - 1) * POR_PAGINA) + 1} a {Math.min(pagActual * POR_PAGINA, filas.length)} de {filas.length} modelos
             </span>
             <div style={{ display: "flex", gap: "6px" }}>
-              <button type="button" className="btn btn-secundario" style={{ minHeight: "40px", padding: "0 10px" }} disabled={pagActual <= 1} onClick={() => setPagina((p) => p - 1)}>‹</button>
+              <button type="button" className="btn btn-secundario" style={{ minHeight: "36px", padding: "0 10px" }} disabled={pagActual <= 1} onClick={() => setPagina((p) => p - 1)}>‹</button>
               {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((n) => (
                 <button
                   key={n}
                   type="button"
                   className={"btn " + (n === pagActual ? "btn-primario" : "btn-secundario")}
-                  style={{ minHeight: "34px", padding: "0 12px" }}
+                  style={{ minHeight: "36px", padding: "0 12px" }}
                   onClick={() => setPagina(n)}
                 >
                   {n}
                 </button>
               ))}
-              <button type="button" className="btn btn-secundario" style={{ minHeight: "34px", padding: "0 10px" }} disabled={pagActual >= totalPaginas} onClick={() => setPagina((p) => p + 1)}>›</button>
+              <button type="button" className="btn btn-secundario" style={{ minHeight: "36px", padding: "0 10px" }} disabled={pagActual >= totalPaginas} onClick={() => setPagina((p) => p + 1)}>›</button>
             </div>
           </div>
         </div>

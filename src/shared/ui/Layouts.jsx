@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAlmacen } from '../../context/AlmacenContext';
 import './Layouts.css';
+import '../../styles/encargado-unificado.css';
 
 function obtenerIniciales(nombre = '') {
   const partes = nombre.trim().split(/\s+/).filter(Boolean);
@@ -205,7 +206,7 @@ export function LayoutEncargado({ usuario, contadores = {}, ultimaSincronizacion
   ];
 
   return (
-    <div className="layout-shell">
+    <div className="layout-shell layout-encargado">
       <header className="layout-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <Link to="/encargado/inventario" className="layout-marca">

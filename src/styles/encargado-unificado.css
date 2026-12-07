@@ -1,0 +1,240 @@
+/* =========================================================
+   UNIFICACIÓN VISUAL EXCLUSIVA DEL PANEL DEL ADMINISTRADOR
+   No afecta a LayoutEstudiante ni a LayoutPublico
+   ========================================================= */
+
+.layout-encargado {
+  font-family: var(--fuente-ui);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--color-texto-principal);
+}
+
+/* Cabecera y menú lateral armónicos */
+.layout-encargado .layout-header {
+  padding: 12px 28px;
+}
+
+.layout-encargado .layout-sidebar {
+  padding: 20px 12px;
+  gap: 20px;
+}
+
+.layout-encargado .layout-sidebar-grupo-titulo {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-texto-secundario);
+}
+
+.layout-encargado .layout-sidebar-link {
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.layout-encargado .layout-sidebar-contador {
+  font-size: 0.78rem;
+}
+
+/* Contenedor principal del administrador */
+.layout-encargado .layout-main {
+  padding: 28px 32px;
+}
+
+/* Todos los inputs, selects, textareas y botones heredan Barlow y tamaño uniforme */
+.layout-encargado .layout-main button,
+.layout-encargado .layout-main input,
+.layout-encargado .layout-main select,
+.layout-encargado .layout-main textarea {
+  font-family: var(--fuente-ui);
+  font-size: 0.9rem;
+}
+
+.layout-encargado .layout-main .codigo,
+.layout-encargado .layout-main .codigo-mono,
+.layout-encargado .layout-main input.codigo,
+.layout-encargado .layout-main select.codigo {
+  font-family: var(--fuente-mono);
+  font-size: 0.84rem;
+}
+
+/* Jerarquía tipográfica unificada en TODAS las páginas del encargado */
+.layout-encargado .layout-main h1,
+.layout-encargado .layout-main .titulo-pantalla {
+  font-size: 1.65rem;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--color-primario-oscuro);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.layout-encargado .layout-main h2,
+.layout-encargado .layout-main .titulo-seccion {
+  font-size: 1.15rem;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--color-primario-oscuro);
+}
+
+.layout-encargado .layout-main h3,
+.layout-encargado .layout-main .subtitulo {
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--color-texto-principal);
+}
+
+.layout-encargado .layout-main .texto-ayuda,
+.layout-encargado .layout-main .texto-auxiliar,
+.layout-encargado .layout-main .espera-encabezado p,
+.layout-encargado .layout-main .datos-estudiante {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-texto-secundario);
+}
+
+/* Etiquetas de campos uniformes */
+.layout-encargado .layout-main .etiqueta-campo,
+.layout-encargado .layout-main .campo__etiqueta,
+.layout-encargado .layout-main .subtitulo-seccion {
+  font-family: var(--fuente-ui);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+}
+
+/* Tablas 100% homogéneas (Inventario, Bandeja, Vigentes, Devoluciones, Usuarios, Reservas, Ranking) */
+.layout-encargado .layout-main .tabla-contenedor,
+.layout-encargado .layout-main .contenedor-tabla,
+.layout-encargado .layout-main .espera-tarjeta {
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.layout-encargado .layout-main .espera-tarjeta {
+  padding: 0;
+  overflow: hidden;
+}
+
+.layout-encargado .layout-main table thead th,
+.layout-encargado .layout-main .tabla th,
+.layout-encargado .layout-main .tabla-base thead th,
+.layout-encargado .layout-main .espera-tabla th {
+  background-color: var(--color-primario-suave);
+  color: var(--color-primario-oscuro);
+  font-family: var(--fuente-ui);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-borde);
+  white-space: nowrap;
+}
+
+.layout-encargado .layout-main table tbody td,
+.layout-encargado .layout-main .tabla td,
+.layout-encargado .layout-main .tabla-base tbody td,
+.layout-encargado .layout-main .espera-tabla td {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  padding: 13px 16px;
+  color: var(--color-texto-principal);
+  border-bottom: 1px solid var(--color-borde);
+  vertical-align: middle;
+}
+
+.layout-encargado .layout-main table tbody tr:hover {
+  background-color: #F8FAFB;
+}
+
+.layout-encargado .layout-main .tabla__fila--vencido,
+.layout-encargado .layout-main .tabla__fila--vencido:hover {
+  background-color: var(--color-vencido-suave);
+}
+
+.layout-encargado .layout-main .tabla__fila--hoy,
+.layout-encargado .layout-main .tabla__fila--hoy:hover {
+  background-color: var(--color-advertencia-suave);
+}
+
+/* Botones uniformes en todo el panel del administrador */
+.layout-encargado .layout-main .btn,
+.layout-encargado .layout-main .boton {
+  min-height: 38px;
+  height: auto;
+  padding: 7px 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  border-radius: var(--radio);
+}
+
+.layout-encargado .layout-main .btn--primary {
+  background-color: var(--color-primario);
+  border-color: var(--color-primario);
+  color: var(--color-texto-inverso);
+}
+
+.layout-encargado .layout-main .btn--primary:hover:not(:disabled) {
+  background-color: var(--color-primario-oscuro);
+  border-color: var(--color-primario-oscuro);
+}
+
+.layout-encargado .layout-main .btn--secondary {
+  background-color: var(--color-superficie);
+  border-color: var(--color-borde);
+  color: var(--color-texto-principal);
+}
+
+.layout-encargado .layout-main .btn--secondary:hover:not(:disabled) {
+  background-color: var(--color-fondo);
+  border-color: var(--color-primario);
+}
+
+/* Pestañas uniformes (Bandeja y Detalle de inventario) */
+.layout-encargado .layout-main .pestanas__item {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.layout-encargado .layout-main .pestanas__item.is-active {
+  font-weight: 700;
+}
+
+/* Tarjetas de KPI del Tablero */
+.layout-encargado .layout-main .tablero-kpi-card {
+  padding: 20px;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-top: 3px solid var(--color-primario);
+  border-radius: var(--radio);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.layout-encargado .layout-main .tablero-kpi-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+}
+
+.layout-encargado .layout-main .tablero-kpi-valor {
+  font-family: var(--fuente-mono);
+  font-size: 1.9rem;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .layout-encargado .layout-main {
+    padding: 20px 16px;
+  }
+}

@@ -114,7 +114,7 @@ export default function ListaEspera({ modo = "espera" }) {
                           <button
                             type="button"
                             className="btn btn-secundario"
-                            style={{ minHeight: "34px", padding: "0 12px", color: "var(--color-vencido)", borderColor: "var(--color-vencido)" }}
+                            style={{ minHeight: "38px", padding: "0 12px", color: "var(--color-vencido)", borderColor: "var(--color-vencido)" }}
                             onClick={async () => {
                               try {
                                 await acciones.cancelarReserva(r.id);

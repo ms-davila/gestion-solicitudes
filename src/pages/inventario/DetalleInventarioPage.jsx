@@ -105,7 +105,7 @@ export default function DetalleInventarioPage() {
             {foto && <img src={foto} alt={equipo.nombre} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
           </div>
           <div>
-            <h1 style={{ fontSize: "1.5rem" }}>{equipo.nombre}</h1>
+            <h1>{equipo.nombre}</h1>
             <p style={{ color: "var(--color-texto-secundario)", fontSize: "0.9rem" }}>
               {equipo.marca} · {equipo.modelo} · {susUnidades.length} unidades registradas
             </p>
@@ -129,6 +129,7 @@ export default function DetalleInventarioPage() {
               border: "none",
               borderBottom: tab === k ? "3px solid var(--color-primario)" : "3px solid transparent",
               color: tab === k ? "var(--color-primario)" : "var(--color-texto-secundario)",
+              fontSize: "0.9375rem",
               fontWeight: tab === k ? 700 : 500,
               cursor: "pointer",
             }}

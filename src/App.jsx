@@ -85,21 +85,21 @@ function TableroResumenPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <h1>Tablero del Almacén</h1>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
-        <div style={{ padding: '20px', backgroundColor: 'var(--color-superficie)', border: '1px solid var(--color-borde)', borderTop: '3px solid var(--color-primario)', borderRadius: 'var(--radio)' }}>
-          <span style={{ color: 'var(--color-texto-secundario)', fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase' }}>Préstamos vigentes</span>
-          <h2 style={{ fontSize: '2rem', color: 'var(--color-primario)' }}>{contadores.vigentes}</h2>
+        <div className="tablero-kpi-card" style={{ borderTopColor: 'var(--color-primario)' }}>
+          <span className="tablero-kpi-label">Préstamos vigentes</span>
+          <h2 className="tablero-kpi-valor" style={{ color: 'var(--color-primario)' }}>{contadores.vigentes}</h2>
         </div>
-        <div style={{ padding: '20px', backgroundColor: 'var(--color-superficie)', border: '1px solid var(--color-borde)', borderRadius: 'var(--radio)' }}>
-          <span style={{ color: 'var(--color-texto-secundario)', fontSize: '0.85rem' }}>Unidades disponibles</span>
-          <h2 style={{ fontSize: '2rem', color: 'var(--color-exito)' }}>{contadores.disponibles} / {unidades.length}</h2>
+        <div className="tablero-kpi-card" style={{ borderTopColor: 'var(--color-exito)' }}>
+          <span className="tablero-kpi-label">Unidades disponibles</span>
+          <h2 className="tablero-kpi-valor" style={{ color: 'var(--color-exito)' }}>{contadores.disponibles} / {unidades.length}</h2>
         </div>
-        <div style={{ padding: '20px', backgroundColor: 'var(--color-superficie)', border: '1px solid var(--color-borde)', borderRadius: 'var(--radio)' }}>
-          <span style={{ color: 'var(--color-texto-secundario)', fontSize: '0.85rem' }}>Préstamos vencidos</span>
-          <h2 style={{ fontSize: '2rem', color: 'var(--color-vencido)' }}>{contadores.vencidos}</h2>
+        <div className="tablero-kpi-card" style={{ borderTopColor: 'var(--color-vencido)' }}>
+          <span className="tablero-kpi-label">Préstamos vencidos</span>
+          <h2 className="tablero-kpi-valor" style={{ color: 'var(--color-vencido)' }}>{contadores.vencidos}</h2>
         </div>
-        <div style={{ padding: '20px', backgroundColor: 'var(--color-superficie)', border: '1px solid var(--color-borde)', borderRadius: 'var(--radio)' }}>
-          <span style={{ color: 'var(--color-texto-secundario)', fontSize: '0.85rem' }}>En mantenimiento</span>
-          <h2 style={{ fontSize: '2rem', color: 'var(--color-advertencia)' }}>{contadores.mantenimiento}</h2>
+        <div className="tablero-kpi-card" style={{ borderTopColor: 'var(--color-advertencia)' }}>
+          <span className="tablero-kpi-label">En mantenimiento</span>
+          <h2 className="tablero-kpi-valor" style={{ color: 'var(--color-advertencia)' }}>{contadores.mantenimiento}</h2>
         </div>
       </div>
 
